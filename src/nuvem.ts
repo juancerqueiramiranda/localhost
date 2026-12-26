@@ -118,7 +118,7 @@ export const semRede = () => muda('offline');
 
 const msg = (e: { status?: number; code?: string } | null) => !e ? '' : e.code === 'over_email_send_rate_limit' || e.status === 429 ? 'Muitos pedidos seguidos. Espere um pouco e tente de novo.' : e.code === 'otp_expired' ? 'Código errado ou vencido. Confira no e-mail ou peça outro.' : e.code === 'email_address_invalid' || e.code === 'validation_failed' ? 'Esse e-mail não parece certo. Confira e tente de novo.' : e.code === 'email_address_not_authorized' ? 'A entrada por e-mail ainda não está aberta para todo mundo.' : 'Não deu para falar com o servidor. Confira a internet e tente de novo.';
 export const entrarGoogle = async () => msg((await auth!.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } })).error);
-export const pedirCodigo = async (email: string) => msg((await auth!.signInWithOtp({ email })).error);
+export const pedirCodigo = async (email: string) => msg((await auth!.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } })).error);
 export const usarCodigo = async (email: string, token: string) => { const r = await auth!.verifyOtp({ email, token, type: 'email' }); sessao = r.data.session ?? sessao; return msg(r.error); };
 /** Sai da conta e tira a vida deste navegador. Só funciona se tudo já subiu. */
 export async function sair(): Promise<boolean> {

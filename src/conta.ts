@@ -54,8 +54,8 @@ async function entrar() {
       c.replaceChildren(el('p', {}, 'Com uma conta, sua vida fica guardada e você continua de qualquer aparelho. O que você já jogou aqui vai junto.'), ...(N.entradas.includes('google') ? [g] : []), ...(N.entradas.includes('email') ? [cm, b] : []), erro, el('small', {}, 'Guardamos só seu e-mail e o save. ', el('a', { href: 'privacidade.html', target: '_blank', rel: 'noopener' }, 'Privacidade'))); 
     };
     const codigo = (email: string) => {
-      const [cod, cc] = campo('c-codigo', 'Código de 6 números', { inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '10' });
-      const b = botao('Entrar', () => void usar(), 'forte'), usar = async () => { const t = cod.value.replace(/\D/g, ''); if (t.length < 6) { erro.textContent = 'O código tem 6 números.'; cod.focus(); return; } if (await ocupa(b, () => N.usarCodigo(email, t))) fim(true); };
+      const [cod, cc] = campo('c-codigo', 'Código do e-mail', { inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '10' });
+      const b = botao('Entrar', () => void usar(), 'forte'), usar = async () => { const t = cod.value.replace(/\D/g, ''); if (t.length < 6) { erro.textContent = 'Digite o código inteiro, só os números.'; cod.focus(); return; } if (await ocupa(b, () => N.usarCodigo(email, t))) fim(true); };
       cod.onkeydown = e => { if (e.key === 'Enter' && !b.disabled) void usar(); }; erro.textContent = '';
       c.replaceChildren(el('p', {}, `Mandamos um código para ${email}. Se não achar, olhe o spam.`), cc, b, erro, botao('Usar outro e-mail', inicio, 'op')); cod.focus();
     };
