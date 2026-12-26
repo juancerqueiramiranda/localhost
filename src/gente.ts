@@ -29,7 +29,7 @@ export function pessoa(l: Look, dir: Dir, q: number, kid = false) {
 function desenha(l: Look, dir: Dir, q: number, kid: boolean) {
   const P = PELES[l.pele], P2 = esc(P, .24), H = CABELOS[l.cor] || CABELOS[0], H2 = esc(H, .34), H3 = cla(H, .3), it = (k: Slot) => (kid ? undefined : ITENS[l.veste?.[k] || '']);
   const top = it('tronco'), cal = it('pernas'), pes = it('pes'), fone = it('fone'), rel = it('pulso'), ros = it('rosto'), cab = it('cabeca'), cor = it('pescoco'), bri = it('brinco'), bol = it('bolsa'), macac = top?.tipo === 'macacao', chapeu = cab && !['laco', 'tiara', 'faixa', 'flor'].includes(cab.tipo);
-  const J = (macac ? top!.cor : cal?.cor) || '#41558c', S = pes?.cor || '#f3ead8', Sb = pes?.cor2 || esc(S, .3), C = (macac ? top!.cor2 : top?.cor) || CAMISAS[l.camisa], C2 = esc(C, .3), C3 = cla(C, .3), r = l.cabelo;
+  const J = (macac ? top!.cor : cal?.cor) || '#41558c', S = pes?.cor || '#f3ead8', Sb = pes?.cor2 || esc(S, .3), pelado = ['torso', 'biquini', 'maio'].includes(top?.tipo || ''), C = pelado ? P : (macac ? top!.cor2 : top?.cor) || CAMISAS[l.camisa], C2 = esc(C, .3), C3 = cla(C, .3), r = l.cabelo;
   const L = dir === 'lado', tras = dir === 'cima', frente = dir === 'baixo', corpo = l.corpo || 0;
   return sprite(32, 48, p => {
     const ando = q ? 1 : 0, T0 = (kid ? 32 : 25) - ando, T1 = kid ? 40 : 36, B = 47, cy = T0 - 9, lar = kid ? 5.5 : corpo === 2 ? 8 : 7, ph = B - T1, vest = top?.tipo === 'vestido' || top?.tipo === 'vestidolongo', saia = !vest && !macac && (cal?.tipo === 'saia' || cal?.tipo === 'saialonga'), curva = L || kid ? 0 : corpo === 1 ? .4 : corpo === 3 ? 1.6 : 0;
@@ -39,9 +39,9 @@ function desenha(l: Look, dir: Dir, q: number, kid: boolean) {
     if (r === 2 || r === 18) fundo(T0 + 11, 10); if (r === 8 && !tras) fundo(T0 + 6, 10); if (r === 10) fundo(T0 + 3, 9); if (r === 26 && !tras) fundo(T0 + 8, 10); if (r === 28) fundo(T0 + 14, 10); if (r === 29) fundo(T0 + 8, 10); if (r === 22) fundo(T0 + 1, 10); if (r === 23) fundo(T0 + 12, 9);
     // pernas e pés
     const perna = (x: number, up: number, tom: number, w = 6) => {
-      const nu: boolean = vest || !!saia || (!macac && cal?.tipo === 'short'), alt = ph - up; p.f(nu ? P : J, m => m.r(x, T1 - 1, w, alt - 1), { raio: 3, tom, tex: nu ? undefined : tecido });
+      const curto = !vest && !macac && (cal?.tipo === 'short' ? 5 : cal?.tipo === 'banho' ? 7 : 0), nu: boolean = vest || !!saia || !!curto || (!macac && cal?.tipo === 'sunquini'), alt = ph - up; p.f(nu ? P : J, m => m.r(x, T1 - 1, w, alt - 1), { raio: 3, tom, tex: nu ? undefined : tecido });
       if (cal?.tipo === 'pantalona' && !vest && !macac) p.f(J, m => m.g([x, T1 + 3, x + w - 1, T1 + 3, x + w, B - 4 - up, x - 1, B - 4 - up]), { raio: 3, tom, tex: tecido });
-      if (cal?.tipo === 'short' && !vest && !macac) p.f(J, m => m.r(x, T1 - 1, w, 5), { raio: 3, tom });
+      if (curto) { p.f(J, m => m.r(x, T1 - 1, w, curto), { raio: 3, tom }); if (cal!.tipo === 'banho') p.g(cal!.cor2!, x, T1 + 4, w, 1); }
       if (!nu && !kid && !macac) { if (cal?.tipo === 'cargo') { p.f(J, m => m.r(tom < 0 ? x + w - 3 : x - 1, T1 + 2, 4, 4), { tom: 1, raio: 2 }); p.g(esc(J, .45), tom < 0 ? x + w - 3 : x - 1, T1 + 3, 4, 1); } if (cal?.tipo === 'rasgada') { p.g(P, x + 1, T1 + 3, 3, 2); p.g(P2, x + 1, T1 + 4, 3, 1); p.g(P, x + 2, T1 + 7, 2, 1); } if (cal?.tipo === 'lisa' || !cal) p.g(esc(J, .32), x + (w >> 1), T1 + 1, 1, alt - 4); }
       const y = B - 4 - up; if (pes?.tipo === 'alto') p.f(S, m => m.r(x, y - 2, w, 3), { tom, raio: 2 });
       if (pes?.tipo === 'bota') { p.f(S, m => m.r(x, y - 5, w, 6), { tom, raio: 3 }); p.g(Sb, x, y - 5, w, 1); }
@@ -54,7 +54,7 @@ function desenha(l: Look, dir: Dir, q: number, kid: boolean) {
     if (saia) { const longa = cal!.tipo === 'saialonga', y2 = longa ? B - 6 : T1 + 5, a = L ? 10 : 9, b = L ? 21 : 23, e = longa ? 1.4 : 2, prega: Modo['tex'] = cal!.cor2 ? x => (x % 3 === 0 ? -1 : 0) : tecido; p.f(J, m => m.g([a, T1 - 2, b, T1 - 2, b + e, y2, a - e, y2]), { tex: prega, raio: 4 }); if (cal!.cor2) p.g(cal!.cor2, Math.round(a - e + 1), y2 - 2, Math.round(b - a + e * 2 - 1), 1); }
     // pescoço e braço de trás
     const braco = (x: number, dy: number, tom: number) => {
-      const y = T0 + 1, h = T1 - T0 - 1, w = kid ? 3 : 4, manga = top?.tipo === 'regata' ? 0 : ['moletom', 'jaqueta', 'terno', 'puffer', 'xadrez', 'jaleco'].includes(top?.tipo || '') ? h - 2 : vest ? 3 : Math.min(6, h - 2);
+      const y = T0 + 1, h = T1 - T0 - 1, w = kid ? 3 : 4, manga = top?.tipo === 'regata' || pelado ? 0 : ['moletom', 'jaqueta', 'terno', 'puffer', 'xadrez', 'jaleco'].includes(top?.tipo || '') ? h - 2 : vest ? 3 : Math.min(6, h - 2);
       p.f(P, m => m.c(x, y + dy, w, h, 1), { raio: 3, tom }); if (manga) p.f(C, m => m.c(x, y + dy, w, manga, 1), { raio: 3, tom, tex: top?.tipo === 'puffer' ? (_, Y) => ((Y - y) % 3 === 0 ? -1 : 0) : tecido }); if (manga > 7 && top?.tipo === 'moletom') p.g(C2, x, y + dy + manga - 1, w, 1);
       if (rel && tom >= 0 === !tras) { p.g(rel.cor, x, y + dy + h - 4, w, 2); p.g(rel.cor2 || '#fff3dc', x + 1, y + dy + h - 4, 2, 2); }
       if (top?.tipo === 'bufante') p.f(C, m => m.e(x + w / 2 - .5, y + dy + 2, 3.2, 3.2), { raio: 3, tom });
@@ -62,12 +62,12 @@ function desenha(l: Look, dir: Dir, q: number, kid: boolean) {
     if (L) braco(14 - (q === 1 ? -3 : q === 2 ? 3 : 0), 0, -2);
     if (!tras) p.f(P2, m => m.r(L ? 14 : 13, T0 - 3, L ? 6 : 7, 6), { raio: 2, tom: -1 });
     // tronco
-    const xl = L ? 10 : 16.5 - lar, xr = L ? 21 : 15.5 + lar, ci = L ? 0 : corpo === 1 ? 1.6 : corpo === 3 ? 1.2 : 0, meio = (T0 + T1) / 2 + 1, tx: Modo['tex'] = top?.tipo === 'puffer' ? (_, y) => ((y - T0) % 3 === 0 ? -1 : 0) : top?.tipo === 'xadrez' ? (x, y) => ((x % 5 === 1 ? -1 : 0) + ((y - T0) % 4 === 2 ? -1 : 0)) : tecido;
+    const xl = L ? 10 : 16.5 - lar, xr = L ? 21 : 15.5 + lar, ci = L ? 0 : corpo === 1 ? 1.6 : corpo === 3 ? 1.2 : 0, meio = (T0 + T1) / 2 + 1, tx: Modo['tex'] = top?.tipo === 'puffer' ? (_, y) => ((y - T0) % 3 === 0 ? -1 : 0) : top?.tipo === 'xadrez' ? (x, y) => ((x % 5 === 1 ? -1 : 0) + ((y - T0) % 4 === 2 ? -1 : 0)) : pelado ? undefined : tecido;
     p.f(C, m => m.g([xl + 2, T0, xr - 2, T0, xr, T0 + 2, xr - ci, meio, xr + curva, T1, xl - curva, T1, xl + ci, meio, xl, T0 + 2]), { tex: tx, raio: 4 });
     if (vest) p.f(C, m => { const y2 = top!.tipo === 'vestidolongo' ? B - 5 : T1 + 5; return m.g([xl + 1, T1 - 2, xr - 1, T1 - 2, xr + 2, y2, xl - 2, y2]); }, { tex: (x, y) => ((x + (y >> 2)) % 4 === 0 ? -1 : 0), raio: 4 });
     if (l.cilios && !L && !top && !kid) p.g(C2, 12, T0 + 6, 9, 1, .5);
     if (frente) {
-      if (!top || top.tipo === 'regata' || vest) { p.g(P, 13, T0 - 1, 7, 1); p.g(P, 14, T0, 5, 1); p.g(P2, 15, T0 + 1, 3, 1); }
+      if (!top || top.tipo === 'regata' || top.tipo === 'camiseta' || vest) { p.g(P, 13, T0 - 1, 7, 1); p.g(P, 14, T0, 5, 1); p.g(P2, 15, T0 + 1, 3, 1); }
       if (!top) { p.g(C3, 11, T0 + 4, 3, 2); p.g(C2, 12, T0 + 4, 1, 1); }
     }
     if (top) {
@@ -79,12 +79,19 @@ function desenha(l: Look, dir: Dir, q: number, kid: boolean) {
       if (t === 'puffer') { p.g(C3, L ? 11 : 11, T0 - 1, L ? 9 : 11, 2); if (frente) { p.g(C2, 16, T0 - 1, 1, h + 2); p.g('#e9e4d8', 16, T0 + 1); } }
       if (t === 'polo') { if (frente) { p.g(D, 13, T0 - 1, 3, 2); p.g(D, 17, T0 - 1, 3, 2); p.g(P, 16, T0 - 1, 1, 2); p.g('#3d7fd1', 12, T0 + 1, 1, 4); p.g('#fff8ea', 11, T0 + 5, 4, 5); p.g('#e5483f', 11, T0 + 5, 4, 1); p.g(P2, 12, T0 + 7, 2, 2); } else p.g(D, L ? 11 : 11, T0, L ? 9 : 11, 1); }
       if (t === 'avental') { if (!tras) { p.g(D, L ? 14 : 12, T0, 2, 4); p.g(D, L ? 17 : 19, T0, 2, 4); p.f(D, m => (L ? m.c(13, T0 + 3, 8, T1 - T0 + 3, 1) : m.c(10, T0 + 3, 13, T1 - T0 + 3, 1)), { raio: 3, tex: tecido }); p.g(esc(D, .3), L ? 14 : 12, T0 + 9, L ? 6 : 9, 1); p.g('#fff8ea', L ? 16 : 14, T0 + 5, L ? 3 : 5, 2); } else { p.g(D, 9, T0 + 6, 15, 1); p.g(D, 14, T0 + 6, 5, 3); p.g(D, 13, T0, 2, 6); p.g(D, 18, T0, 2, 6); } }
+      if (t === 'camiseta') p.g(D, L ? 11 : 9, T0 + 5, L ? 10 : 15, 1);
+      if (t === 'torso' && frente) { p.g(P2, 12, T0 + 5, 3, 1); p.g(P2, 18, T0 + 5, 3, 1); p.g(P2, 16, T1 - 3); }
+      if (t === 'biquini' || t === 'maio') {
+        const K = top.cor, a = L ? 11 : 10, b = L ? 10 : 13; if (t === 'maio') p.f(K, m => m.g([a + .6, T0 + 3, a + b - 1.6, T0 + 3, xr - ci - (L ? 0 : 1), meio, xr + curva, T1, xl - curva, T1, xl + ci + (L ? 0 : 1), meio]), { raio: 3, tex: tecido }); else p.f(K, m => m.r(a, T0 + 3, b, tras ? 2 : 3), { raio: 2 });
+        if (L) p.g(K, 15, T0, 2, 3); else { p.g(K, 12, T0, 1, 3); p.g(K, 20, T0, 1, 3); } if (t === 'maio') p.g(D, L ? 11 : 11, meio, L ? 9 : 11, 1);
+      }
       if (t === 'uniforme') { p.g(D, L ? 11 : 9, T0 + 4, L ? 10 : 15, 2); if (frente) { p.g(D, 13, T0 - 1, 7, 1); p.g(P, 14, T0 - 1, 5, 1); p.g(D, 11, T0 + 1, 2, 2); } }
       if (macac) { const M = top.cor, a = L ? 11 : 11, b = L ? 9 : 11; p.f(M, m => m.r(a, T0 + 4, b, h - 3), { raio: 3, tex: tecido }); if (!L) { p.g(M, 11, T0, 2, 5); p.g(M, 20, T0, 2, 5); if (frente) { p.g('#f4c542', 11, T0 + 4, 2, 1); p.g('#f4c542', 20, T0 + 4, 2, 1); p.g(esc(M, .3), 14, T0 + 6, 5, 1); p.g(esc(M, .3), 14, T0 + 7, 1, 3); p.g(esc(M, .3), 18, T0 + 7, 1, 3); } } else p.g(M, 14, T0, 2, 5); }
       if (t === 'bufante' && frente) { p.g(P, 13, T0 - 1, 7, 2); p.g(P, 14, T0 + 1, 5, 1); p.g(C2, 13, T0 + 1, 1, 1); p.g(C2, 19, T0 + 1, 1, 1); p.g(C3, 16, T0 + 4, 1, 5); }
       if (t === 'vestidolongo') { p.g(D, L ? 11 : 10, meio - 1, L ? 10 : 13, 1); if (frente) { p.g(cla(C, .25), 13, T1 + 1, 1, 7); p.g(C2, 19, T1 + 1, 1, 7); } }
       if (t === 'vestido') { p.g(D, L ? 11 : 10, meio - 1, L ? 10 : 13, 1); for (const [a, b] of [[11, 3], [20, 4], [14, 9], [21, 10], [9, 14], [17, 13]]) p.g(D, a, T0 + b); }
     }
+    if (!vest && !macac && cal?.tipo === 'sunquini') p.f(J, m => m.r(L ? 10 : Math.round(xl - curva), T1 - 3, L ? 11 : Math.round(xr + curva) - Math.round(xl - curva), 6), { raio: 3 });
     if (cor && !tras) { const K = cor.cor, g = cor.tipo !== 'fina'; if (frente) { for (const [a, b] of [[12, 0], [13, 1], [14, 2], [15, 3], [16, 3], [17, 3], [18, 2], [19, 1], [20, 0]]) { p.g(K, a, T0 + b); if (g) p.g(esc(K, .25), a, T0 + b + 1); } if (cor.tipo === 'pingente') { p.f(cor.cor2 || K, m => m.e(16, T0 + 7, 2.4, 2.4), { raio: 2 }); p.g(K, 15, T0 + 4, 3, 1); p.g('#f4d35e', 15, T0 + 7); p.g('#f4d35e', 17, T0 + 7); } } else for (let i = 0; i < 4; i++) p.g(K, 17 + i, T0 + i - 1, 1, g ? 2 : 1); }
     if (L) braco(14 + (q === 1 ? -3 : q === 2 ? 3 : 0), 0, 0); else { const w = kid ? 3 : 4; braco(Math.round(xl) - w + 1, q === 1 ? 1 : q === 2 ? -1 : 0, 0); braco(Math.round(xr), q === 1 ? -1 : q === 2 ? 1 : 0, -1); }
     if (bol) { const K = bol.cor, K2 = bol.cor2 || esc(K, .3); if (bol.tipo === 'mochila') { if (tras) { p.f(K, m => m.c(10, T0 + 1, 13, 12, 3), { raio: 4, tex: tecido }); p.f(K, m => m.c(12, T0 + 7, 9, 5, 1), { raio: 2, tom: 1 }); p.g(K2, 12, T0 + 6, 9, 1); } else if (L) p.f(K, m => m.c(5, T0 + 1, 7, 11, 2), { raio: 4, tex: tecido }); else { p.g(K, 10, T0, 2, 8); p.g(K, 21, T0, 2, 8); p.g(K2, 10, T0 + 5, 2, 1); p.g(K2, 21, T0 + 5, 2, 1); } }

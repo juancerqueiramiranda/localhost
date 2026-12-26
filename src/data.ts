@@ -1,6 +1,8 @@
 import type { Attr, Delta, State } from './state';
 import { ANO, anos, diasCasa as dc, nivel, reais, REDEBOA, trilha } from './state';
 import { CURSOSAMOR, ONDE, pessoaDe, type Amor } from './amor';
+import { naPraia, traje, veste } from './farda';
+import { idadeDe } from './rotina';
 
 export interface Bug { arq: string; obj: string; linhas: string[]; bug: number; porque: string }
 export const BUGS: Bug[] = [
@@ -232,7 +234,8 @@ const GERAIS: Paquera['papos'] = [
 ];
 const masc = (t: string, a: Amor) => (a.sexo === 'f' ? t : t.replace(/Obrigada/g, 'Obrigado').replace(/advogada/g, 'advogado').replace(/a pessoa que cura/g, 'a pessoa que cura').replace(/Minha professora/g, 'Minha professora'));
 /** Dados de qualquer pessoa próxima, inclusive a que o jogador criou. */
-export function quem(s: State, p: Pid): Paquera {
+export function quem(s: State, p: Pid): Paquera { const P = ficha(s, p); return naPraia(s) && s.passeio!.com === p ? { ...P, look: veste(P.look, traje(P.look, P.sexo, idadeDe(s, p))) } : P; }
+function ficha(s: State, p: Pid): Paquera {
   const a = pessoaDe(s, p); if (!a) return PAQUERAS[p as PidRua] || PAQUERAS.lia; const k = CURSOSAMOR[a.curso], menor = (a.idade0 ?? s.idade0) + Math.floor((s.dia - 1) / ANO) < 18, car = a.carreira >= 0 ? k.carreiras[a.carreira] : null;
   return { nome: a.nome, sexo: a.sexo, quer: 'fm', look: a.look, prof: car ? car[a.sexo] : menor ? `Quer fazer ${k.nome}` : 'Estudante de ' + k.nome, onde: ONDE[a.onde][1], gosta: `${k.nome}, sinceridade e boas histórias`, ama: AMA[a.curso] || 'cinema', oi: ONDE[a.onde][1] + ' E aqui estamos.', papos: [k.papo, ...GERAIS].map(x => ({ t: masc(x.t, a), ops: x.ops.map(([q, v, z]) => [q, v, masc(z, a)] as [string, number, string]) })), casa: (car ? car.casa : k.estudo).map(t => masc(t, a)) };
 }

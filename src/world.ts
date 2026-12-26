@@ -10,7 +10,9 @@ import { PAQUERAS, quem } from './data';
 import type { Pid } from './state';
 import { som } from './audio';
 
-export interface Alvo { look?: Look; id: string; nome: string; tx: number; ty: number; x: number; y: number }
+/** Onde a pessoa fica quando senta: centro, base, profundidade, lado para onde olha e quantos pixels aparecem. */
+export interface Assento { x: number; y: number; d: number; dir: Dir; c?: number; flip?: boolean }
+export interface Alvo { senta?: Assento[]; look?: Look; id: string; nome: string; tx: number; ty: number; x: number; y: number }
 interface Ator { s: Phaser.GameObjects.Image; k: string; dir: Dir; flip: boolean }
 export type Npc = 'davi' | 'caio' | 'regina' | 'marli' | 'wes' | 'ivone' | 'nanda';
 export const NPCS: Record<Npc, Look> = {
@@ -22,7 +24,7 @@ export class Mundo extends Phaser.Scene {
   eu!: Ator; pe!: Phaser.GameObjects.Image; px = 5; py = 6; W = 15; H = 10; bloq = new Set<string>(); alvos: Alvo[] = []; perto: Alvo | null = null;
   caminho: [number, number][] = []; destino: Alvo | null = null; andando = false; livre = false; s!: State; seta!: Phaser.GameObjects.Image; luz!: Phaser.GameObjects.Rectangle; brilhos: Phaser.GameObjects.Image[] = [];
   bichos: { a: Phaser.GameObjects.Image; t: number }[] = []; muro = new Set<string>(); topo = 3; pt: Record<string, [number, number]> = {}; area = [68, 200, 92, 126]; salas: Sala[] = [];
-  gente = new Map<string, { a: Ator; tx: number; ty: number; ch: Phaser.GameObjects.Image; senta: boolean }>(); chave = ''; carros: { im: Phaser.GameObjects.Image; v: number }[] = []; teclas!: Record<string, Phaser.Input.Keyboard.Key>; fundo!: Phaser.GameObjects.TileSprite; q = 0; n = 0;
+  gente = new Map<string, { a: Ator; tx: number; ty: number; ch: Phaser.GameObjects.Image; as?: Assento }>(); assentos: Record<string, Assento> = {}; comigo: { anda: boolean; t: number } | null = null; chave = ''; carros: { im: Phaser.GameObjects.Image; v: number }[] = []; teclas!: Record<string, Phaser.Input.Keyboard.Key>; fundo!: Phaser.GameObjects.TileSprite; q = 0; n = 0;
   aoChegar: (a: Alvo) => void = () => {}; aoPerto: (a: Alvo | null) => void = () => {}; pronto: () => void = () => {};
   constructor() { super('mundo'); }
   create() {
@@ -41,38 +43,53 @@ export class Mundo extends Phaser.Scene {
   fecha(x: number, y: number, w: number, h: number) { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) this.bloq.add(x + i + ',' + (y + j)); }
   ator(k: string, l: Look, tx: number, ty: number, kid = false): Ator { for (const d of ['baixo', 'cima', 'lado'] as Dir[]) for (const q of [0, 1, 2]) this.tex(`${k}-${d}-${q}`, pessoa(l, d, q, kid)); const im = this.add.image(tx * 16 + 8, ty * 16 + 15, k + '-baixo-0').setOrigin(.5, 1).setDepth(ty * 16 + 15).setScale(.5); return { s: im, k, dir: 'baixo', flip: false }; }
   /** Coloca uma pessoa no mapa. Sem ax e ay, escolhe sozinho um bloco livre ao lado para conversar. */
-  npc(id: string, nome: string, l: Look, tx: number, ty: number, ax = -1, ay = -1, kid = false, senta = false, dir: Dir = 'baixo') {
-    const a = this.ator('n-' + id, l, tx, ty, kid), ch = this.chao(tx * 16 + 8, ty * 16 + 14, 13, 5); if (!senta) this.fecha(tx, ty, 1, 1); a.dir = dir; this.quadro(a, 0);
-    if (ax < 0) { const v = [[0, 1], [1, 0], [-1, 0], [0, -1]].find(([i, j]) => this.pode(tx, ty, tx + i, ty + j)) || [0, 1]; ax = tx + v[0]; ay = ty + v[1]; }
-    this.alvos.push({ id, nome, look: l, tx: ax, ty: ay, x: tx * 16 + 8, y: ty * 16 - 12 }); if (senta) this.sentar(a, tx, ty, ch); else this.respira(a, tx); this.gente.set(id, { a, tx, ty, ch, senta }); return a;
+  npc(id: string, nome: string, l: Look, tx: number, ty: number, ax = -1, ay = -1, kid = false, as?: Assento, dir: Dir = 'baixo') {
+    const a = this.ator('n-' + id, l, tx, ty, kid), ch = this.chao(tx * 16 + 8, ty * 16 + 14, 13, 5); this.fecha(tx, ty, 1, 1); a.dir = dir; this.quadro(a, 0);
+    if (ax < 0) { const v = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([i, j]) => this.pode(tx, ty, tx + i, ty + j)) || [0, 1]; ax = tx + v[0]; ay = ty + v[1]; }
+    this.alvos.push({ id, nome, look: l, tx: ax, ty: ay, x: as ? as.x : tx * 16 + 8, y: as ? as.y - 27 : ty * 16 - 12 }); if (as) this.sentar(a, as, ch); else this.respira(a, tx); this.gente.set(id, { a, tx, ty, ch, as }); return a;
   }
   respira(a: Ator, tx: number) { this.tweens.add({ targets: a.s, scaleY: .485, duration: 700 + (tx % 20) * 30, yoyo: true, repeat: -1 }); }
-  /** Sentado no sofá: as pernas somem atrás da almofada. */
-  sentar(a: Ator, tx: number, ty: number, ch: Phaser.GameObjects.Image) { a.s.setCrop(0, 0, 60, 39).setPosition(tx * 16 + 8, ty * 16 + 15).setDepth(ty * 16 + 30); ch.setVisible(false); }
+  /** Senta alguém: o encosto ou a mesa que vem na frente esconde as pernas. */
+  sentar(a: Ator, q: Assento, ch: Phaser.GameObjects.Image) { a.dir = q.dir; a.flip = !!q.flip; this.quadro(a, 0); a.s.setPosition(q.x, q.y).setDepth(q.d); if (q.c) a.s.setCrop(0, 0, 99, q.c); ch.setVisible(false); }
+  /** Quem está com você senta junto, se houver lugar. */
+  sentem(l: Assento[]) {
+    const vagos = l.filter(q => ![...this.gente.values()].some(g => g.as && Math.abs(g.as.x - q.x) < 4 && Math.abs(g.as.y - q.y) < 4)); if (!vagos[0]) return; this.tweens.killTweensOf(this.eu.s); this.sentar(this.eu, vagos[0], this.pe);
+    const g = this.gente.get('p_com'); if (g && vagos[1]) { this.tweens.killTweensOf(g.a.s); g.a.s.setScale(.5); this.sentar(g.a, vagos[1], g.ch); }
+  }
+  /** No passeio, a companhia fica ao seu lado: anda junto e para no bloco vizinho, nunca em cima de você. */
+  aoLado(): [number, number] { const x = this.px, y = this.py, l = [[1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [-2, 0], [0, 1], [0, -1]].map(([a, b]) => [x + a, y + b] as [number, number]).filter(([a, b]) => this.ok(a, b) && !!this.rota(a, b)?.length), g = this.gente.get('p_com'); return l.slice(0, 2).find(([a, b]) => g && b === y && a === g.tx) || l[0] || [x, y]; }
+  acompanha(s: State) {
+    if (s.local !== 'passeio' || !s.passeio) return; const P = quem(s, s.passeio.com), [x, y] = this.aoLado(); this.npc('p_com', P.nome, P.look, x, y, this.px, this.py); this.bloq.delete(x + ',' + y); this.comigo = { anda: false, t: 0 };
+  }
+  segue(t: number) {
+    const c = this.comigo, g = this.gente.get('p_com'); if (!c || !g || c.anda || !this.livre || this.destino?.id === 'p_com' || t < c.t) return; const dx = Math.abs(g.tx - this.px), dy = Math.abs(g.ty - this.py), parado = !this.andando && !this.caminho.length;
+    if ((dy === 0 && dx === 1) || (!parado && dx + dy < 3 && dx + dy > 0)) return; const [x, y] = this.aoLado(); if (x === g.tx && y === g.ty) { c.t = t + 400; return; } const cam = this.rota(x, y, g.tx, g.ty); if (!cam?.length) return;
+    c.anda = true; g.tx = x; g.ty = y; this.tweens.killTweensOf(g.a.s); g.a.s.setScale(.5); this.anda(g.a, g.ch, cam, () => { c.anda = false; c.t = this.time.now + 60; g.a.dir = 'baixo'; this.quadro(g.a, 0); this.respira(g.a, g.tx); const a = this.alvos.find(a => a.id === 'p_com'); if (a) { a.tx = g.tx + (this.px < g.tx ? -1 : 1); a.ty = g.ty; if (!this.ok(a.tx, a.ty)) { a.tx = this.px; a.ty = this.py; } a.x = g.tx * 16 + 8; a.y = g.ty * 16 - 12; } this.vizinho(true); }, 128);
+  }
   /** Quem mudou de lugar vai andando. Quem foi embora anda até a porta e some. */
   movimenta(velho: Map<string, { tx: number; ty: number; k: string }>) {
     const saida = this.pt.porta; for (const [id, g] of this.gente) {
       const v = velho.get(id), de = v ? [v.tx, v.ty] : saida; if (!de || (de[0] === g.tx && de[1] === g.ty)) continue; const cam = this.rota(g.tx, g.ty, de[0], de[1]); if (!cam || cam.length < 2 || cam.length > 60) continue;
       this.tweens.killTweensOf(g.a.s); g.a.s.setCrop().setPosition(de[0] * 16 + 8, de[1] * 16 + 15).setScale(.5); g.ch.setVisible(true); const fim = cam[cam.length - 1]; if (fim[0] !== g.tx || fim[1] !== g.ty) cam.push([g.tx, g.ty]); const d0 = g.a.dir;
-      this.anda(g.a, g.ch, cam, () => { g.a.dir = d0; this.quadro(g.a, 0); if (g.senta) this.sentar(g.a, g.tx, g.ty, g.ch); else this.respira(g.a, g.tx); });
+      this.anda(g.a, g.ch, cam, () => { g.a.dir = d0; this.quadro(g.a, 0); if (g.as) this.sentar(g.a, g.as, g.ch); else this.respira(g.a, g.tx); });
     }
     if (saida) for (const [id, v] of velho) if (!this.gente.has(id) && this.textures.exists(v.k + '-baixo-0')) {
       const cam = this.rota(saida[0], saida[1], v.tx, v.ty); if (!cam || cam.length < 2 || cam.length > 60) continue; const im = this.add.image(v.tx * 16 + 8, v.ty * 16 + 15, v.k + '-baixo-0').setOrigin(.5, 1).setScale(.5).setDepth(v.ty * 16 + 15), a: Ator = { s: im, k: v.k, dir: 'baixo', flip: false }, ch = this.chao(im.x, im.y - 1, 13, 5);
       this.anda(a, ch, cam, () => { ch.destroy(); this.tweens.add({ targets: im, alpha: 0, duration: 250, onComplete: () => im.destroy() }); });
     }
   }
-  anda(a: Ator, ch: Phaser.GameObjects.Image, cam: [number, number][], fim: () => void) {
+  anda(a: Ator, ch: Phaser.GameObjects.Image, cam: [number, number][], fim: () => void, ms = 170) {
     const n = cam.shift(); if (!n) return fim(); const x = n[0] * 16 + 8, y = n[1] * 16 + 15, dx = x - a.s.x; a.dir = Math.abs(dx) > 1 ? 'lado' : y < a.s.y ? 'cima' : 'baixo'; a.flip = dx < 0; this.q2 = this.q2 === 1 ? 2 : 1; this.quadro(a, this.q2);
-    this.tweens.add({ targets: a.s, x, y, duration: 170, onUpdate: (t: Phaser.Tweens.Tween) => { a.s.setDepth(a.s.y); ch.setPosition(a.s.x, a.s.y - 1); if (t.progress > .62) this.quadro(a, 0); }, onComplete: () => this.anda(a, ch, cam, fim) });
+    this.tweens.add({ targets: a.s, x, y, duration: ms, onUpdate: (t: Phaser.Tweens.Tween) => { a.s.setDepth(a.s.y); ch.setPosition(a.s.x, a.s.y - 1); if (t.progress > .62) this.quadro(a, 0); }, onComplete: () => this.anda(a, ch, cam, fim, ms) });
   }
   q2 = 1;
 
   montar(s: State, manter = false) {
     const chave = [s.local, s.casa, s.pais, s.passeio?.lugar].join('|'), velho = new Map([...this.gente].map(([k, g]) => [k, { tx: g.tx, ty: g.ty, k: g.a.k }] as const)), mesmo = manter && chave === this.chave; this.chave = chave; this.gente.clear(); this.muro = new Set(); this.pt = {}; this.salas = []; this.carros = [];
-    this.topo = s.local === 'rua' || s.local === 'centro' ? 5 : 3; this.s = s; this.tweens.killAll(); this.children.removeAll(true); this.bloq.clear(); this.alvos = []; this.bichos = []; this.brilhos = []; this.caminho = []; this.destino = null; this.andando = false; this.n = 0;
+    this.topo = s.local === 'rua' || s.local === 'centro' ? 5 : 3; this.s = s; this.tweens.killAll(); this.children.removeAll(true); this.bloq.clear(); this.alvos = []; this.bichos = []; this.brilhos = []; this.caminho = []; this.destino = null; this.andando = false; this.n = 0; this.assentos = {}; this.comigo = null;
     this.tex('escuro', escuro()); this.fundo = this.add.tileSprite(0, 0, 10, 10, 'escuro').setOrigin(0).setDepth(-9999).setScale(.5);
     const p: [number, number] = s.local === 'casa' || s.local === 'pais' ? this.casa(s) : s.local === 'escritorio' ? (trilha(s) === 'ti' ? this.suporte(s) : this.escritorio(s)) : s.local === 'escola' ? this.escola(s) : s.local === 'centro' ? this.centro(s) : s.local === 'passeio' ? cenaPasseio(this, s) : this.rua(s);
-    if (!manter || this.bloq.has(this.px + ',' + this.py) || this.px >= this.W || this.py >= this.H) [this.px, this.py] = p;
+    if (!manter || this.bloq.has(this.px + ',' + this.py) || this.px >= this.W || this.py >= this.H) [this.px, this.py] = p; this.acompanha(s);
     this.eu = this.ator('eu', visto(s), this.px, this.py); this.pe = this.chao(this.eu.s.x, this.eu.s.y - 1, 13, 5).setDepth(-700);
     this.luz = this.add.rectangle(0, 0, this.W * 16, this.H * 16, 0xffffff).setOrigin(0).setDepth(9000).setBlendMode(Phaser.BlendModes.MULTIPLY);
     const c = document.createElement('canvas'); c.width = 18; c.height = 14; const x = c.getContext('2d')!; x.scale(2, 2); x.fillStyle = '#2b1b34'; x.fillRect(0, 0, 9, 4); x.fillRect(1, 4, 7, 1); x.fillRect(2, 5, 5, 1); x.fillRect(3, 6, 3, 1); x.fillStyle = '#f4b942'; x.fillRect(1, 1, 7, 2); x.fillRect(2, 3, 5, 1); x.fillRect(3, 4, 3, 1); x.fillRect(4, 5, 1, 1);
@@ -92,21 +109,21 @@ export class Mundo extends Phaser.Scene {
   sala(id: string) {
     const r = this.salas.find(r => r.id === id); if (!r) return null; const { x: X, y: Y } = r;
     return { ...r, m: (k: string, dx: number, base: number, col?: [number, number, number, number], alvo?: [string, string, number, number]) => this.movel(k, X * 16 + dx, Y * 16 + base, col && [X + col[0], Y + col[1], col[2], col[3]], alvo && [alvo[0], alvo[1], X + alvo[2], Y + alvo[3]]),
-      p: (n: string, x: number, y: number) => { this.pt[n] = [X + x, Y + y]; }, a: (id: string, nome: string, tx: number, ty: number, dx: number, dy: number) => this.alvos.push({ id, nome, tx: X + tx, ty: Y + ty, x: X * 16 + dx, y: Y * 16 + dy }), t: (dx: number, dy: number, w: number, h: number, c: string) => this.tapete(X * 16 + dx, Y * 16 + dy, w, h, c), g: (dx: number, dy: number, c: string, e = 1) => this.glow(X * 16 + dx, Y * 16 + dy, c, e) };
+      p: (n: string, x: number, y: number, q?: [number, number, number, Dir, number?]) => { this.pt[n] = [X + x, Y + y]; if (q) this.assentos[n] = { x: X * 16 + q[0], y: Y * 16 + q[1], d: Y * 16 + q[2], dir: q[3], c: q[4] }; }, a: (id: string, nome: string, tx: number, ty: number, dx: number, dy: number) => this.alvos.push({ id, nome, tx: X + tx, ty: Y + ty, x: X * 16 + dx, y: Y * 16 + dy }), t: (dx: number, dy: number, w: number, h: number, c: string) => this.tapete(X * 16 + dx, Y * 16 + dy, w, h, c), g: (dx: number, dy: number, c: string, e = 1) => this.glow(X * 16 + dx, Y * 16 + dy, c, e) };
   }
   /** Coloca alguém no ponto da casa que a rotina mandou. */
   morador(id: string, nome: string, look: Look, ag: Agora, kid = false) {
-    if (ag.onde !== 'casa' || ag.dorme) return; const p = this.pt[ag.spot!] || this.pt.sala2; if (!p) return; let [x, y] = p; const senta = /^sofa/.test(ag.spot!); if (!senta && this.bloq.has(x + ',' + y)) { const v = [[1, 0], [-1, 0], [0, 1], [2, 0], [0, -1]].find(([a, b]) => this.pode(x, y, x + a, y + b)); if (v) { x += v[0]; y += v[1]; } }
-    this.npc(id, nome, look, x, y, senta ? x : -1, senta ? y + 1 : -1, kid, senta, /^(fogao|pia|estante)$/.test(ag.spot!) ? 'cima' : 'baixo');
+    if (ag.onde !== 'casa' || ag.dorme) return; const p = this.pt[ag.spot!] || this.pt.sala2; if (!p) return; let [x, y] = p; const as = this.assentos[ag.spot!]; if (!as && this.bloq.has(x + ',' + y)) { const v = [[1, 0], [-1, 0], [0, 1], [2, 0], [0, -1]].find(([a, b]) => this.pode(x, y, x + a, y + b)); if (v) { x += v[0]; y += v[1]; } }
+    this.npc(id, nome, look, x, y, -1, -1, kid, as && kid ? { ...as, y: as.y - 4 } : as, /^(fogao|pia|estante)$/.test(ag.spot!) ? 'cima' : 'baixo');
   }
   casa(s: State): [number, number] {
     const visita = s.local === 'pais', k = visita ? -1 : s.casa, t = Math.max(0, k), pais = k < 0; this.planta(plantaCasa(k)); const S = this.sala('sala')!, coz = this.sala('cozinha') || S, ox = coz === S ? 7 : 0, Q = this.sala('quarto')!, B = this.sala('banho')!, C = this.sala('crianca'), E = this.sala('escritorio'), F = this.sala('quintal'), D = this.sala('pais');
     // Cozinha
     coz.m('geladeira', ox * 16 + 3, 66, [ox, 3, 1, 1], ['cozinha', 'Geladeira', ox, 4]); coz.m('fogao', (ox + 1) * 16 + 4, 66, [ox + 1, 3, 1, 1], ['fogao', 'Fogão', ox + 1, 4]); coz.m('pia', (ox + 2) * 16 + 5, 66, [ox + 2, 3, 2, 1], ['pia', 'Pia', ox + 3, 4]); if (!ox) coz.m('filtro', (ox + 4) * 16 + 9, 66, [ox + 4, 3, 1, 1], ['filtro', 'Filtro de barro', ox + 4, 4]);
-    const mx = ox ? 8 : coz.w < 9 ? 3 : 4; coz.m('mesajantar', mx * 16 + 6, 120, [mx, 6, 3, 1], ['jantar', 'Mesa', mx + 1, 7]); coz.p('fogao', ox + 1, 4); coz.p('pia', ox + 3, 4); coz.p('mesa1', mx - 1, 6); coz.p('mesa2', mx + 3, 6); coz.p('mesa3', mx + 1, 5); if (!ox && coz.w > 9) coz.m('planta', (coz.w - 1) * 16 - 4, 66, [coz.w - 1, 3, 1, 1]); coz.g(ox * 16 + 24, 60, '#ffb45c', 1.3);
+    const mx = ox ? 8 : coz.w < 9 ? 3 : 4; const cadeira = (n: string, x: number, y: number, d: number) => this.poe(n, moveis.cadeirinha(s), coz.x * 16 + x - 7, coz.y * 16 + y, coz.y * 16 + d); cadeira('cj1', mx * 16 + 14, 106, 104); cadeira('cj2', mx * 16 + 33, 106, 104); cadeira('cj3', mx * 16 + 33, 132, 132); coz.m('mesajantar', mx * 16 + 6, 120, [mx, 6, 3, 1], ['jantar', 'Mesa', mx, 7]); this.fecha(coz.x + mx + 2, coz.y + 7, 1, 1); coz.p('fogao', ox + 1, 4); coz.p('pia', ox + 3, 4); coz.p('mesa1', mx, 5, [mx * 16 + 14, 109, 119, 'baixo']); coz.p('mesa2', mx + 2, 5, [mx * 16 + 33, 109, 119, 'baixo']); coz.p('mesa3', mx + 2, 7, [mx * 16 + 33, 126, 131, 'cima', 42]); if (!ox && coz.w > 9) coz.m('planta', (coz.w - 1) * 16 - 4, 66, [coz.w - 1, 3, 1, 1]); coz.g(ox * 16 + 24, 60, '#ffb45c', 1.3);
     // Sala
-    S.m('prateleira', 6, 66, [0, 3, 3, 1], ['estante', 'Estante de livros', 1, 4]); S.t(44, 82, 62, 48, pais ? '#e88a3c' : ['#d8433b', '#2f9e8f', '#c2455a', '#3d7fd1', '#c2455a'][t]); S.m('tv', t >= 2 ? 52 : 58, 66, [3, 3, t >= 2 ? 3 : 2, 1], ['tv', s.console && !visita ? 'Videogame' : 'TV', 4, 5]); S.m('sofa', 52, 122, [3, 6, 3, 1], ['sofa', 'Sofá', 4, 7]);
-    S.p('estante', 2, 4); S.p('sofa1', 3, 6); S.p('sofa2', 5, 6); S.p('sofa3', 4, 6); S.p('sala2', Math.min(9, S.w - 3), ox ? 5 : 6); S.p('porta', S.w - 2, 3); this.poe('porta', moveis.porta(s), (S.x + S.w - 2) * 16 - 2, 48, 40); S.a('porta', 'Porta da rua', S.w - 2, 3, (S.w - 2) * 16 + 8, 12); S.g(74, 50, '#4fd0c0', .9);
+    S.m('prateleira', 6, 66, [0, 3, 3, 1], ['estante', 'Estante de livros', 1, 4]); S.t(42, 72, 60, 54, pais ? '#e88a3c' : ['#d8433b', '#2f9e8f', '#c2455a', '#3d7fd1', '#c2455a'][t]); S.m('tv', t >= 2 ? 52 : 58, 66, [3, 3, t >= 2 ? 3 : 2, 1], ['tv', s.console && !visita ? 'Videogame' : 'TV', 4, 5]); this.poe('sofaa', moveis.sofaassento(s), S.x * 16 + 49, 108, 101); S.m('sofaencosto', 49, 122, [3, 6, 3, 1], ['sofa', 'Sofá', 6, 6]);
+    S.p('estante', 2, 4); [['sofa1', 3, 60], ['sofa2', 5, 85], ['sofa3', 4, 72.5]].forEach(([n, x, X]) => S.p(n as string, x as number, 6, [X as number, 108, 121, 'cima'])); this.alvos[this.alvos.length - 1].senta = ['sofa3', 'sofa1', 'sofa2'].map(n => this.assentos[n]); S.p('sala2', Math.min(9, S.w - 3), ox ? 5 : 6); S.p('porta', S.w - 2, 3); this.poe('porta', moveis.porta(s), (S.x + S.w - 2) * 16 - 2, 48, 40); S.a('porta', 'Porta da rua', S.w - 2, 3, (S.w - 2) * 16 + 8, 12); S.g(74, 50, '#4fd0c0', .9);
     if (!ox) { S.m('planta', 98, 66, [6, 3, 1, 1]); S.g(S.w * 8, 90, '#ffb45c', 1.6); S.m('planta', (S.w - 1) * 16 - 3, 142, [S.w - 1, 8, 1, 1]); } if (pais) S.m('altar', 180, 66, [11, 3, 2, 1], ['altar', 'Fotos da família', 12, 4]);
     if (S.w > 18) { S.t(150, 84, 78, 46, '#6a4a8c'); S.m('mesaleitura', 10 * 16 + 2, 122, [10, 6, 3, 1]); S.m('rack', 14 * 16, 66, [14, 3, 1, 1]); }
     // Banheiro
@@ -182,13 +199,14 @@ export class Mundo extends Phaser.Scene {
   escola(s: State): [number, number] {
     const noite = faculdade(s), ja = s.hoje.aulas.length > 0, recreio = !noite && ja && s.h >= RECREIO && s.h < 11, vazia = !noite && s.h >= 12; this.planta(PLANTAESCOLA); const L = this.sala('lab')!, P = this.sala('patio')!, B = this.sala('biblioteca')!;
     this.poe('lousa', moveis.lousa(s), 48, 34, 30); this.poe('porta', moveis.porta(s), 218, 48, 40); this.alvos.push({ id: 'sairaula', nome: 'Saída', tx: 14, ty: 3, x: 228, y: 12 }); this.pt.porta = [14, 3]; this.movel('mesaprof', 24, 70, [1, 3, 3, 1]);
-    for (const y of [5, 7]) for (const x of [2, 5, 8, 11]) this.movel('carteira', x * 16 - 3, (y + 1) * 16, [x, y, 1, 1]); this.alvos.push({ id: 'carteira', nome: 'Sua carteira', tx: 8, ty: 8, x: 136, y: 104 });
+    for (const y of [5, 7]) for (const x of [2, 5, 8, 11]) { this.movel('carteira', x * 16 - 3, (y + 1) * 16, [x, y, 1, 1]); this.poe(`ce${x}-${y}`, moveis.cadeiraescola(s), x * 16 + 2, (y + 2) * 16 - 1, (y + 2) * 16 - 1); } const naCarteira = (x: number, y: number): Assento => ({ x: x * 16 + 8, y: y * 16 + 11, d: y * 16 + 14, dir: 'cima', c: 42 });
+    this.alvos.push({ id: 'carteira', nome: 'Sua carteira', tx: 8, ty: 8, x: 136, y: 104, senta: [naCarteira(8, 8)] });
     for (const [x, y] of [[1, 3], [5, 3], [2, 7], [6, 7]]) L.m('bancopc', x * 16, y * 16 + (y === 3 ? 20 : 18), [x, y, 3, 1]); L.a('lab', 'Laboratório de informática', 2, 4, 40, 30); L.g(40, 40, '#4fd0c0', 1); L.g(104, 40, '#4fd0c0', 1);
     P.m('cesta', 10, 70, [0, 3, 2, 1], ['quadra', 'Quadra', 1, 4]); this.poe('bola', moveis.bola(s), 46, P.y * 16 + 84, P.y * 16 + 80); this.poe('mural', moveis.mural(s), 3 * 16 + 4, P.y * 16 + 36, 30); P.a('mural', 'Mural de avisos', 4, 3, 74, 14); P.m('cantina', 10 * 16, 72, [10, 3, 3, 1], ['cantina', 'Cantina', 11, 4]); P.m('bebedouro', 14 * 16, 68, [14, 3, 1, 1], ['agua', 'Bebedouro', 14, 4]); P.m('mesajantar', 10 * 16 + 8, 118, [10, 6, 3, 1]); P.m('mesajantar', 4 * 16, 114, [4, 6, 3, 1]); P.m('planta', 1, 126, [0, 7, 1, 1]);
     B.m('prateleira', 5, 68, [0, 3, 3, 1], ['livros', 'Biblioteca', 1, 4]); B.m('prateleira', 6 * 16 + 14, 68, [7, 3, 2, 1]); B.t(38, 84, 78, 40, '#c2455a'); B.m('mesaleitura', 3 * 16 + 2, 118, [3, 6, 3, 1], ['leitura', 'Mesa de estudo', 4, 5]); B.m('planta', 9 * 16 - 3, 126, [9, 7, 1, 1]); B.g(118, 96, '#ffb45c', .9);
     if (!vazia) this.npc('ivone', noite ? 'Professor Turing' : 'Professora Ivone', noite ? { pele: 2, cabelo: 20, cor: 5, camisa: 2, oculos: true, barba: 3, veste: { tronco: 'terno' } } : NPCS.ivone, recreio ? 14 : 5, recreio ? 15 : 4, recreio ? -1 : 6, 4);
     const farda = (l: Look, t?: string): Look => ({ ...l, veste: noite ? (t ? { tronco: t } : {}) : { ...l.veste, tronco: 'uniforme' } }), G: [string, string, Look][] = [['nanda', 'Nanda', farda(NPCS.nanda, 'jeans')], ['turma1', 'Colega de sala', farda({ pele: 0, cabelo: 6, cor: 2, camisa: 2, oculos: true })], ['turma2', 'Colega de sala', farda({ pele: 5, cabelo: 11, cor: 0, camisa: 3, oculos: false })], ...criadas(s).filter(g => agora(s, g.id).onde === 'escola' && !moraJunto(s, g.id)).map(g => [g.id, g.nome, farda(g.look)] as [string, string, Look])];
-    const classe: [number, number][] = [[5, 6], [2, 6], [11, 8], [8, 6], [11, 6], [2, 8], [5, 8]], patio: [number, number][] = [[5, 15], [3, 14], [9, 16], [8, 14], [13, 14], [2, 16], [6, 17]], resto: [number, number][] = [[21, 15], [9, 15]]; G.slice(0, vazia ? 2 : 7).forEach(([id, n, l], i) => { const p = (vazia ? resto : recreio ? patio : classe)[i]; this.npc(id, n, l, p[0], p[1]); });
+    const classe: [number, number][] = [[5, 6], [2, 6], [11, 8], [8, 6], [11, 6], [2, 8], [5, 8]], patio: [number, number][] = [[5, 15], [3, 14], [9, 16], [8, 14], [13, 14], [2, 16], [6, 17]], resto: [number, number][] = [[21, 15], [9, 15]]; G.slice(0, vazia ? 2 : 7).forEach(([id, n, l], i) => { const p = (vazia ? resto : recreio ? patio : classe)[i]; this.npc(id, n, l, p[0], p[1], -1, -1, false, vazia || recreio ? undefined : naCarteira(p[0], p[1])); });
     return [13, 4];
   }
   rua(s: State): [number, number] {
@@ -249,9 +267,16 @@ export class Mundo extends Phaser.Scene {
     if (a) this.ir(a); else { this.destino = null; this.caminho = this.rota(Math.floor(wx / 16), Math.floor(wy / 16)) || []; }
   }
   ir(a: Alvo) { let { tx, ty } = a; if (a.id === 'gato') { const g = this.bichos[0].a; tx = Math.floor((g.x + 7) / 16); ty = Math.floor(g.y / 16); } this.caminho = this.rota(tx, ty) || []; this.destino = a; if (!this.caminho.length && !this.andando) this.chegou(); }
-  chegou() { const d = this.destino; this.destino = null; if (d) { this.livre = false; this.aoChegar(d); } }
+  chegou() { const d = this.destino; this.destino = null; if (d) { this.livre = false; if (d.senta) this.sentem(d.senta); else this.encara(d.id); if (d.senta || this.gente.has(d.id)) this.sobe(); this.aoChegar(d); } }
+  /** Sobe a cena durante a conversa, para a caixa de texto não cobrir as pessoas. O próximo montar() desfaz. */
+  sobe() { const c = this.cameras.main, b = c.getBounds(); c.setBounds(b.x, b.y, b.width, b.height + 80); c.setFollowOffset(0, -34); }
+  /** Na conversa, um olha para o outro. */
+  encara(id: string) {
+    const g = this.gente.get(id); if (!g || this.comigo?.anda) return; const dx = g.a.s.x - this.eu.s.x; if (Math.abs(dx) < 5) { this.eu.dir = g.ty < this.py ? 'cima' : 'baixo'; this.quadro(this.eu, 0); return; }
+    this.eu.dir = 'lado'; this.eu.flip = dx < 0; this.quadro(this.eu, 0); g.a.dir = 'lado'; g.a.flip = dx > 0; this.quadro(g.a, 0);
+  }
   vizinho(forca = false) {
-    let m: Alvo | null = null, md = 1.6; for (const a of this.alvos) { let { tx, ty } = a; if (a.id === 'gato') { const g = this.bichos[0].a; tx = (g.x + 7) / 16 - .5; ty = g.y / 16 - .7; } const d = Math.hypot(tx - this.px, ty - this.py); if (d < md) { md = d; m = a; } }
+    let m: Alvo | null = null, md = 1.6; for (const a of this.alvos) { let { tx, ty } = a; if (a.id === 'gato') { const g = this.bichos[0].a; tx = (g.x + 7) / 16 - .5; ty = g.y / 16 - .7; } const d = Math.hypot(tx - this.px, ty - this.py) + (a.id === 'p_com' ? .55 : 0); if (d < md) { md = d; m = a; } }
     if (m !== this.perto || forca) { this.perto = m; this.aoPerto(m); }
   }
   quadro(a: Ator, q: number) { a.s.setTexture(`${a.k}-${a.dir}-${q}`).setFlipX(a.flip); }
@@ -265,7 +290,7 @@ export class Mundo extends Phaser.Scene {
     for (const b of this.bichos) if (t > b.t) { b.t = t + 2500 + Math.random() * 5000; const q = Math.random(); if (q < .55) { const nx = Phaser.Math.Clamp(b.a.x + (Math.random() - .5) * 90, this.area[0], this.area[1]), ny = Phaser.Math.Clamp(b.a.y + (Math.random() - .5) * 20, this.area[2], this.area[3]); b.a.setFlipX(nx > b.a.x); this.tweens.add({ targets: b.a, x: nx, y: ny, duration: 1100, onUpdate: () => { b.a.setDepth(b.a.y).setTexture('bicho' + (Math.floor(this.time.now / 140) % 2 ? 1 : 2)); }, onComplete: () => { b.a.setTexture('bicho0'); this.vizinho(); } }); } else if (q > .8) { b.a.setTexture('bicho3'); b.t += 5000; } else b.a.setTexture('bicho0'); }
     const dt = Math.min(50, this.game.loop.delta) / 1000; for (const c of this.carros) { const L = this.W * 16, frente = c.im.x + c.im.displayWidth / 2, gente = this.py >= 7 && this.py <= 9 && this.eu.s.x > frente - 14 && this.eu.s.x < frente + 38, outro = this.carros.some(o => o !== c && o.im.x > c.im.x && o.im.x - c.im.x < 70); if (!gente && !outro) c.im.x += c.v * dt; if (c.im.x > L + 50) c.im.x = -50; }
     if (this.perto && this.livre) { const g = this.perto.id === 'gato' ? this.bichos[0].a : null; this.seta.setVisible(true).setPosition(g ? g.x + 7 : this.perto.x, (g ? g.y - 20 : this.perto.y - 6) + Math.round(Math.sin(t / 180) * 1.5)); } else this.seta.setVisible(false);
-    if (this.andando || !this.livre) return;
+    this.segue(t); if (this.andando || !this.livre) return;
     const k = this.teclas, dx = +(k.D.isDown || k.RIGHT.isDown) - +(k.A.isDown || k.LEFT.isDown), dy = +(k.S.isDown || k.DOWN.isDown) - +(k.W.isDown || k.UP.isDown);
     if (dx || dy) { this.caminho = []; this.destino = null; if (dx) this.passo(this.px + dx, this.py); else this.passo(this.px, this.py + dy); }
     else if (this.caminho.length) this.passo(...this.caminho.shift()!);
