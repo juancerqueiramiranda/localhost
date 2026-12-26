@@ -1,5 +1,5 @@
 // Conta e save na nuvem, com o Supabase local ligado e public/ servido na porta 8123.
-// node testes/conta.cjs [roteiro]   roteiros: aparelhos, conflito, perdas, apagar, segura
+// node testes/conta.cjs [roteiro]   roteiros: aparelhos, link, conflito, perdas, apagar, segura
 const { chromium } = require('playwright'), fs = require('fs');
 const API = 'http://127.0.0.1:54321', MAIL = 'http://127.0.0.1:54324', FOTO = process.env.FOTOS || '/tmp/', rot = process.argv[2] || 'aparelhos';
 const save = (f, m) => { const s = JSON.parse(fs.readFileSync(__dirname + '/saves/' + f + '.json', 'utf8')); return JSON.stringify(Object.assign(s, m)); };
@@ -13,7 +13,7 @@ const email = `${rot}${Date.now()}@teste.dev`; let ruins = 0; const ok = (n, v, 
     const a = { p, c, foto: n => p.screenshot({ path: `${FOTO}c_${n}.png` }), menu: () => p.waitForSelector('#menu button'), recarrega: async () => { await p.reload(); await a.menu(); },
       vida: () => p.evaluate(() => JSON.parse(localStorage.getItem('localhost.save.v2') || 'null')), meta: () => p.evaluate(() => JSON.parse(localStorage.getItem('localhost.nuvem.v1') || 'null')),
       menuTxt: () => p.locator('#menu').innerText(),
-      codigo: async (e = email, novo = true) => { await p.fill('#c-email', e); await p.waitForTimeout(1100); await p.click('text=Receber código'); await p.waitForSelector('#c-codigo'); let t; for (let i = 0; i < 40 && !t; i++) { const l = await (await fetch(`${MAIL}/api/v1/search?query=to:${e}`)).json(); const m = l.messages?.find(m => !vistos.has(m.ID)); if (m) { vistos.add(m.ID); t = m.Subject.match(/\d{6}/)?.[0]; } else await p.waitForTimeout(150); } await p.fill('#c-codigo', t); await p.press('#c-codigo', 'Enter'); },
+      codigo: async (e = email, novo = true) => { await p.fill('#c-email', e); await p.waitForTimeout(1100); await p.click('text=Entrar por e-mail'); await p.waitForSelector('#c-codigo'); let t; for (let i = 0; i < 40 && !t; i++) { const l = await (await fetch(`${MAIL}/api/v1/search?query=to:${e}`)).json(); const m = l.messages?.find(m => !vistos.has(m.ID)); if (m) { vistos.add(m.ID); t = m.Subject.match(/\d{6}/)?.[0]; } else await p.waitForTimeout(150); } await p.fill('#c-codigo', t); await p.press('#c-codigo', 'Enter'); },
       entra: async e => { await p.click('text=Entrar na conta'); await a.codigo(e); await p.waitForFunction(() => !document.querySelector('#c-codigo')); },
       joga: async () => { await p.click('text=Continuar:'); await p.waitForTimeout(500); for (let i = 0; i < 40 && !await p.evaluate(() => jogo.livre); i++) { await p.evaluate(() => (document.querySelector('#caixa:not([hidden]) .op,#veu:not([hidden]) .forte,#veu:not([hidden]) .corpo button'))?.click()); await p.waitForTimeout(100); } },
       ajustes: async () => { await p.click('#cel'); await p.click('.a-ajustes'); }, fecha: () => p.click('#veu .fechar'),
@@ -29,6 +29,12 @@ const email = `${rot}${Date.now()}@teste.dev`; let ruins = 0; const ok = (n, v, 
       await cel.joga(); await cel.mexe({ grana: 4321 }); await cel.salvo(); await cel.ajustes(); await cel.p.waitForTimeout(300); await cel.foto('cel_ajustes'); ok('ajustes diz salvo', (await cel.p.locator('.cartao [role=status]').innerText()).includes('Tudo salvo'));
       await pc.recarrega(); ok('PC pegou o progresso do celular', (await pc.vida()).grana === 4321);
       await pc.joga(); await pc.p.evaluate(() => { jogo.estado.grana = 5555; }); await pc.ajustes(); await pc.p.locator('.app-corpo >> text=/som$/').click(); await pc.p.close({ runBeforeUnload: false }); await cel.p.waitForTimeout(700); await cel.recarrega(); console.log('info fechar a aba logo depois:', (await cel.vida()).grana);
+    },
+    // Com o modelo de e-mail padrão do Supabase, que manda link em vez de código (precisa subir o Supabase local sem os modelos do config).
+    async link() {
+      const a = await aparelho(save('rico', { nome: 'Lia' })); await a.recarrega(); await a.p.click('text=Entrar na conta'); await a.p.fill('#c-email', email); await a.p.click('text=Entrar por e-mail'); await a.p.waitForSelector('#c-codigo'); await a.p.waitForTimeout(150); await a.foto('email_enviado');
+      let u; for (let i = 0; i < 40 && !u; i++) { const l = await (await fetch(`${MAIL}/api/v1/search?query=to:${email}`)).json(); if (l.messages?.[0]) u = (await (await fetch(`${MAIL}/api/v1/message/${l.messages[0].ID}`)).json()).HTML.match(/href="([^"]+)"/)?.[1].replace(/&amp;/g, '&'); else await a.p.waitForTimeout(150); }
+      await a.p.goto(u); await a.menu(); await a.salvo(); ok('entrou pelo link e subiu a vida', (await a.menuTxt()).includes(email) && (await a.meta()).rev === 1, a.p.url());
     },
     async conflito() {
       const a = await aparelho(save('novo', { nome: 'Ana' })); await a.recarrega(); await a.entra(); await a.salvo();
