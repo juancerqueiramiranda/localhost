@@ -1,0 +1,21 @@
+{
+  "name": "localhost",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource-variable/pixelify-sans": "^6.0.0",
+    "@fontsource/pixelify-sans": "^6.0.0",
+    "@fontsource/vt323": "^6.0.0",
+    "@supabase/auth-js": "^2.121.0",
+    "esbuild": "^0.28.2",
+    "phaser": "^3.90.0",
+    "typescript": "^5.9.3"
+  }
+}

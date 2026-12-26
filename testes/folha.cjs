@@ -1,0 +1,3 @@
+const { chromium } = require('playwright'), { execSync } = require('child_process'), D = require('os').tmpdir() + '/';
+execSync('npx esbuild testes/folha.ts --bundle --outfile=' + D + 'folha.js --log-level=error'); require('fs').writeFileSync(D + 'folha.html', '<meta charset=utf8><body><script src=folha.js></script>');
+(async () => { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1230, height: 700 } }); p.on('pageerror', e => console.log('ERR', e.message)); for (const q of process.argv.slice(2)) { await p.goto('file://' + D + 'folha.html?q=' + q); await p.waitForTimeout(300); await p.screenshot({ path: D + 'folha_' + q + '.png', fullPage: true }); } await b.close(); })();

@@ -1,0 +1,15 @@
+// Quantos dias e tentativas até o primeiro emprego, por caminho.
+import * as G from '../src/state'; import * as E from '../src/empregos';
+const L = { pele: 1, cabelo: 1, cor: 0, camisa: 0, oculos: false, veste: {} } as any, med = (a: number[]) => { a.sort((x, y) => x - y); return `mediana ${a[a.length >> 1]}, 90% ${a[Math.floor(a.length * .9)]}`; };
+const nasce = (com: number, idade = 20, c = 'freela', veste = {}) => G.novo('x', { ...L, veste }, 'autodidata', 'cafe', { logica: 3, criatividade: 3, foco: 3, comunicacao: com }, { idade, comeco: c, familia: { mae: L, pai: L }, pet: { tipo: 'gato', nome: 'N', cor: 0 }, amor: null, casa: 0 } as any);
+for (const [nome, com, idade, c, dip] of [['adulto sem curso', 3, 20, 'freela', []], ['adulto com técnico', 5, 22, 'freela', ['tecnico']], ['15 anos', 3, 15, 'estudante', []], ['universitário', 3, 19, 'facul', []]] as any) {
+  const dias: number[] = [], porta: number[] = [];
+  for (let k = 0; k < 400; k++) {
+    let s = nasce(com, idade, c); s.diplomas.push(...dip); while (!s.convites!.length && s.dia < 60) { for (const v of G.vagasDoDia(s).filter(v => !v.dolar && !G.faltaVaga(s, v).length && !E.jaCorre(s, v)).slice(0, 2)) E.enviar(s, v, 'vagou'); s.h = 8; s.dia++; s.hoje.vagas = []; E.respostas(s); } dias.push(s.dia);
+    s = nasce(com, idade, c); s.diplomas.push(...dip); let n = 0; fora: while (s.dia < 60) { s.h = 9; if (E.horario(s).aberto) for (const e of E.doCentro(s)) { const x = E.vagasNa(s, e).find(x => !x.falta.length); if (!x || E.esperaPorta(s, e)) continue; n++; if (E.labia(s, e, x.v) === 'entrevista') break fora; if (n % 4 === 0) break; } s.dia++; } porta.push(n);
+  }
+  const s = nasce(com, idade, c); s.diplomas.push(...dip); console.log(nome, '| Vagou, dias até entrevista:', med(dias), '| Porta, visitas:', med(porta), '| currículo', E.forca(s).pts, 'perfil', E.perfil(s).pts, '| abertas:', E.doCentro(s).filter(e => E.vagasNa(s, e).some(x => !x.falta.length)).length, 'de 11');
+}
+for (const e of ['Banco Itaúba', 'Nuvemzinha']) for (const [n, v] of [['básica', {}], ['terno', { tronco: 'terno' }], ['moletom', { tronco: 'moletom' }], ['chinelo e boné', { pes: 'chinelo', cabeca: 'bone' }], ['vestido preto e salto', { tronco: 'vestidopreto', pes: 'salto' }]] as any) { const r = { entrevista: 0, pilha: 0, barrado: 0 } as any; for (let i = 0; i < 2000; i++) { const s = nasce(4, 20, 'freela', v); s.h = 9; r[E.labia(s, e, E.vagasNa(s, 'RedeBoa Suporte')[0].v)] += .05; } console.log(e, n, Object.entries(r).map(([k, v]: any) => k + ' ' + Math.round(v) + '%').join(', ')); }
+// recrutador: perfil forte
+{ let q = 0, bom = 0; for (let k = 0; k < 50; k++) { const s = nasce(6, 24, 'dev'); s.nivel = 9; s.diplomas.push('cc', 'ingles'); s.rede!.conexoes = 400; s.rede!.textos = 8; s.flags.empregos = 2; s.xp.front = 6; for (let i = 0; i < 40; i++) { s.dia++; s.convites = []; const v = E.recrutador(s); if (v) { q++; if (G.faltaVaga(s, v).length || G.pagaVaga(s, v) <= G.salario(s)) bom++; } } } console.log('recrutadores em 40 dias:', q / 50, 'convites ruins:', bom); }

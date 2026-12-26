@@ -1,0 +1,5 @@
+node_modules
+public/jogo.js
+public/phaser.min.js
+.vercel
+.env*
