@@ -1,6 +1,6 @@
 // O celular: rede social, loja, garagem, imóveis, contatos, projetos, banco, perfil e metas.
 import { aparelho, carro, icone, retrato } from './art';
-import { COMENT, FEED, NOMES_FILHOS, PAPOS, POSTS, quem } from './data';
+import { quem } from './data';
 import * as R from './state';
 import { ITENS, nomeFama } from './estilo';
 import { EFEITOS, carreiraDe, rendaPar } from './amor';
@@ -9,6 +9,7 @@ import { tratar, attrLinha, aviso, barra, botao, chips, el, fala, painel } from 
 import { guarda } from './guarda';
 import { cartao as cartaoConta, ondeApaga } from './conta';
 import { contatos } from './contatos';
+import { commitei } from './commitei';
 import { falai, naoLidas } from './falai';
 import { telaYoututo } from './yoututo';
 import { linkedout, vagou } from './entrevista';
@@ -17,12 +18,11 @@ import { alternar, estaMudo, som } from './audio';
 
 const um = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)], n = (x: number) => Math.round(x).toLocaleString('pt-BR');
 export interface Pos { atualiza: () => void; apagar: () => void }
-export function abastecer(s: State, q = 2) { for (let i = 0; i < q; i++) { const [a0, t0] = um(FEED), a = a0.replace('{pet}', s.pet.nome), t = t0.replace('{som}', s.pet.tipo === 'gato' ? 'miau' : 'au'); if (!s.feed.slice(0, 6).some(p => p.t === t)) s.feed.unshift({ q: a, t, c: Math.floor(Math.random() * 400), d: s.dia }); } s.feed.length = Math.min(s.feed.length, 24); }
 export const afeto = (s: State, p: Pid, v: number) => { s.afeto[p] = Math.max(0, Math.min(100, (s.afeto[p] || 0) + v)); return { t: `${v > 0 ? '+' : ''}${v} com ${quem(s, p).nome}`, bom: v > 0 }; };
 export const vagas = (s: State) => R.casaDe(s.casa).pessoas - 1 - (s.fase === 'juntos' || s.fase === 'casados' ? 1 : 0) - s.filhos.length - (s.bebe ? 1 : 0);
 
 const APPS: [string, string, (s: State, c: HTMLElement, pos: Pos, re: () => void, fim: () => void) => void][] = [
-  ['zap', 'Falaí', falai], ['tuto', 'YouTuto', telaYoututo], ['social', 'Commitei', social], ['projetos', 'Projetos', projetos], ['vagas', 'Vagou', vagou], ['rede', 'LinkedOut', linkedout], ['estudos', 'Estudos', estudos], ['loja', 'Loja', (s, c, p, re) => loja(s, c, p, re)], ['garagem', 'Garagem', garagem], ['casas', 'Imóveis', casas],
+  ['zap', 'Falaí', falai], ['tuto', 'YouTuto', telaYoututo], ['social', 'Commitei', commitei], ['projetos', 'Projetos', projetos], ['vagas', 'Vagou', vagou], ['rede', 'LinkedOut', linkedout], ['estudos', 'Estudos', estudos], ['loja', 'Loja', (s, c, p, re) => loja(s, c, p, re)], ['garagem', 'Garagem', garagem], ['casas', 'Imóveis', casas],
   ['estilo', 'Estilo', (s, c, p, re) => guarda(s, c, re)], ['amor', 'Contatos', contatos], ['banco', 'Banco', banco], ['perfil', 'Perfil', perfil], ['metas', 'Metas', metas], ['ajustes', 'Ajustes', ajustes],
 ];
 export function celular(s: State, pos: Pos, abrir = '') {
@@ -34,18 +34,10 @@ export function celular(s: State, pos: Pos, abrir = '') {
     }; tela(abrir);
   }, true, 'celular');
 }
-function social(s: State, c: HTMLElement, pos: Pos, re: () => void) {
-  const lim = R.postsPorDia(s) - s.hoje.posts, tarde = s.h >= 26, can = lim > 0 && !tarde && s.energia > 3;
-  const post = (k: R.PostTipo) => { const p = s.produtos[s.produtos.length - 1], t = k === 'projeto' ? `Lancei "${p.nome}"! Nota ${String(p.nota).replace('.', ',')} e contando. Testem e me contem.` : um(POSTS[k]); const r = R.postar(s, k); s.feed.unshift({ q: s.nome, t, c: Math.max(1, Math.round(s.seguidores * .08 * (r.viral ? 6 : 1))), d: s.dia, eu: true }, { q: um(['dev_cansado', 'Tia Neide', 'Davi', 'hater_9000', 'júnior feliz']), t: '@' + s.nome + ' ' + um(r.ganho >= 0 ? COMENT.bom : COMENT.ruim), c: Math.floor(Math.random() * 40), d: s.dia }); if (r.viral) r.c.unshift({ t: 'Viralizou!', bom: true }); som('post'); chips(r.c); re(); };
-  c.append(el('p.num', {}, el('b', {}, n(s.seguidores)), ' seguidores'), el('p', {}, lim > 0 ? `Você ainda pode postar ${lim} ${lim > 1 ? 'vezes' : 'vez'} hoje. Cada post leva 30 minutos.` : 'Chega de tela por hoje. Amanhã tem mais.'),
-    el('div.grade', {}, ...([['meme', 'Meme', 'Alivia o estresse'], ['tutorial', 'Tutorial', 'Cresce com seu nível'], ['projeto', 'Meu projeto', 'Traz usuários'], ['polemica', 'Polêmica', 'Triplica ou queima']] as [R.PostTipo, string, string][]).map(([k, t, d]) => { const b = botao('', () => post(k), 'op', !can || (k === 'projeto' && !s.produtos.length)); b.append(el('span', {}, t), el('small', {}, d)); return b; })));
-  if (s.seguidores >= 1000) { const v = R.valorPubli(s), falta = s.publi ? Math.max(0, 5 - (s.dia - s.publi)) : 0; c.append(botao(falta ? `Próxima publi em ${falta} ${falta > 1 ? 'dias' : 'dia'}` : `Fazer uma publi por ${R.reais(v)}`, () => { s.publi = s.dia; s.h += .5; s.feed.unshift({ q: s.nome, t: um(['Eu uso este curso, esta VPN e este energético. #publi', 'Meu MelonPods Max caiu no café e continuou tocando. #publi', 'Testei o Thunder XQC. Ele me levou para casa sem perguntar. #publi', 'iFome: porque cozinhar é outro framework. #publi']), c: 12, d: s.dia, eu: true }); som('grana'); chips(R.aplica(s, { grana: v, estresse: 2 })); re(); }, 'forte', !!falta || tarde)); } else c.append(el('p.dica', {}, 'Com 1.000 seguidores aparecem propostas de publi.'));
-  c.append(el('div.feed', {}, ...s.feed.map(p => el('article' + (p.eu ? '.eu' : ''), {}, el('b', {}, p.q), el('p', {}, p.t), el('small', {}, `${n(p.c)} curtidas, dia ${p.d}`)))));
-}
 export function projetos(s: State, c: HTMLElement) {
   if (s.dev) { const T = R.TIPOS[s.dev.tipo]; c.append(el('div.cartao', {}, el('h4', {}, s.dev.nome), el('p', {}, `${T.nome} de ${R.TEMAS[s.dev.tema]}, em produção no seu computador`), barra(s.dev.prog / T.alvo * 100, 'agua', 'Progresso'), el('p', {}, `${Math.floor(s.dev.prog / T.alvo * 100)}% pronto, ${s.dev.bugs} ${s.dev.bugs === 1 ? 'bug' : 'bugs'}`))); } else c.append(el('p', {}, 'Nenhum projeto em andamento. Comece um no computador de casa.'));
   if (s.produtos.length) c.append(el('p.num', {}, el('b', {}, R.reais(s.produtos.reduce((a, p) => a + R.rendaDia(p), 0))), ' por dia'));
-  for (const p of [...s.produtos].reverse()) c.append(el('div.cartao', {}, el('div.linhaa', {}, el('h4', {}, p.nome), el('b.nota' + (p.nota >= 7 ? '' : '.ruim'), {}, p.nota.toFixed(1).replace('.', ','))), el('p', {}, `${R.TIPOS[p.tipo].nome} de ${R.TEMAS[p.tema]}, ${R.MONETS[p.monet].nome.toLowerCase()}`), el('p', {}, `${n(p.usuarios)} usuários, ${R.reais(R.rendaDia(p))} por dia, ${p.bugs} ${p.bugs === 1 ? 'bug' : 'bugs'}. Já rendeu ${R.reais(p.receita)}.`), el('details', {}, el('summary', {}, 'Por que essa nota?'), el('ul', {}, ...p.motivos.map(m => el('li' + (m[0] === '-' ? '.ruim' : ''), {}, m.slice(2)))))));
+  for (const p of [...s.produtos].reverse()) c.append(el('div.cartao', {}, el('div.linhaa', {}, el('h4', {}, p.nome), el('b.nota' + (p.nota >= 7 ? '' : '.ruim'), {}, p.nota.toFixed(1).replace('.', ','))), el('p', {}, `${R.TIPOS[p.tipo].nome} de ${R.TEMAS[p.tema]}, ${R.MONETS[p.monet].nome.toLowerCase()}`), el('p', {}, `${n(p.usuarios)} usuários, ${R.reais(R.rendaDia(p))} por dia, ${p.bugs} ${p.bugs === 1 ? 'bug' : 'bugs'}. Já rendeu ${R.reais(p.receita)}.`), p.motivos.length ? el('details', {}, el('summary', {}, 'Por que essa nota?'), el('ul', {}, ...p.motivos.map(m => el('li' + (m[0] === '-' ? '.ruim' : ''), {}, m.slice(2))))) : ''));
   if (s.antigos) c.append(el('p.dica', {}, `E mais ${s.antigos.n} ${s.antigos.n === 1 ? 'projeto antigo que saiu' : 'projetos antigos que saíram'} do ar. No tempo deles, renderam ${R.reais(s.antigos.receita)}.`));
 }
 const foto = (c: HTMLCanvasElement | null) => (c ? el('div.vitrina', {}, c) : null);

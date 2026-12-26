@@ -26,7 +26,7 @@ export interface State {
   idade0: number; comeco: string; matriculas: Matricula[]; diplomas: string[]; familia: { mae: Look; pai: Look; tmae?: Trampo; tpai?: Trampo }; pet: Pet; amor: Amor | null; jogos: string[]; recordes: Record<string, number>;
   dev: Produto | null; produtos: Produto[]; ideias: number; freelas: number; equipe: string[]; empresa: string;
   setup: Record<Peca, number>; casa: number; carro: number; carros: number[]; console: number; pais?: string;
-  seguidores: number; feed: Post[]; publi: number;
+  seguidores: number; feed: Post[]; publi: number; segue?: string[];
   afeto: Partial<Record<Pid, number>>; par: Pid | null; fase: 'solteiro' | 'namoro' | 'juntos' | 'casados'; bebe: number; bebeNome: string; filhos: Filho[];
   xp: Record<Ramo, number>; caio: number; davi: number; divida: number; faltas: number; faltasCiclo: number;
   flags: Record<string, number>; vistos: string[]; metas: string[]; armario: string[]; ganho: number; colapso: boolean;
@@ -168,7 +168,8 @@ export const MAX_PRODUTOS = 100;
 export type PidRua = 'lia' | 'bia' | 'duda' | 'teo' | 'rafa' | 'malu' | 'breno';
 export type Pid = PidRua | 'amor' | `c${number}`;
 export interface Filho { nome: string; nasceu: number; look: Look }
-export interface Post { q: string; t: string; c: number; d: number; eu?: boolean }
+/** a: assunto, f: imagem, p: pessoa que você conhece, com: quem saiu na foto, k: curtido, r: comentários. */
+export interface Post { q: string; t: string; c: number; d: number; eu?: boolean; a?: 'vida' | 'humor' | 'comida' | 'esporte' | 'musica' | 'bichos' | 'moda' | 'cidade' | 'telinha' | 'viagem' | 'arte' | 'tech'; f?: string; p?: Pid; com?: Pid; k?: 1; r?: [string, string][] }
 export const AJUDANTES: { id: string; nome: string; desc: string; mes: number; pts: number; bugs: number }[] = [
   { id: 'nina', nome: 'Nina', desc: 'Estagiária. Aprende rápido e pergunta mais rápido ainda.', mes: 900, pts: 6, bugs: 1 },
   { id: 'davi', nome: 'Davi', desc: 'Largou o emprego e trouxe a pipoca.', mes: 2400, pts: 12, bugs: 0 },
@@ -178,7 +179,9 @@ const SEMANA = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'do
 
 export const semana = (d: number) => SEMANA[(d - 1) % 7];
 export const util = (d: number) => (d - 1) % 7 < 5;
-export const hora = (h: number) => String(Math.floor(h) % 24).padStart(2, '0') + ':' + (h % 1 ? '30' : '00');
+export const hora = (h: number) => { const m = Math.round(h * 60); return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+/** Duração por extenso: 6 horas, 5h45, 40 minutos. */
+export const duracao = (h: number) => { const m = Math.max(0, Math.round(h * 60)), H = Math.floor(m / 60), r = m % 60; return !H ? `${r} ${r === 1 ? 'minuto' : 'minutos'}` : r ? `${H}h${String(r).padStart(2, '0')}` : `${H} ${H > 1 ? 'horas' : 'hora'}`; };
 export const nivel = (s: State, r: Ramo) => NIVEL_XP.filter(n => s.xp[r] >= n).length;
 /** Em dia de escola o despertador toca às seis: a aula começa às sete. */
 export const acorda = (s: State, dia = s.dia) => (util(dia) && s.matriculas.some(m => m.id === 'medio') ? (s.defeito === 'noturno' ? 6.5 : 6) : s.defeito === 'noturno' ? 10 : 8);
@@ -416,15 +419,16 @@ export function recebido(s: State): string | null {
   s.flags.recebido = s.dia; const id = l[Math.floor(Math.random() * l.length)]; s.armario.push(id); return id;
 }
 // Rede social
-export type PostTipo = 'meme' | 'tutorial' | 'projeto' | 'polemica';
+export type PostTipo = 'meme' | 'tutorial' | 'projeto' | 'polemica' | 'foto' | 'look' | 'bicho' | 'comida' | 'desabafo' | 'momento' | 'livre';
 export function postar(s: State, k: PostTipo, rnd = Math.random): { ganho: number; viral: boolean; c: Chip[] } {
   s.hoje.posts++; s.h += .5; const base = 4 + Math.sqrt(s.seguidores) * .55, cam = 1 + s.setup.camera * .25 + s.setup.celular * .1 + bonusEstilo(s);
   let g = base * cam * (.5 + rnd());
   if (k === 'tutorial') g *= .8 + s.nivel * .06; if (k === 'projeto') g *= .7;
+  if (k === 'foto') g *= s.passeio ? 1.3 : .9; if (k === 'look') g *= .7 + Math.min(.8, pontosEstilo(s.look.veste) * .025); if (k === 'bicho') g = base * cam * (.8 + rnd() * .4); if (k === 'desabafo') g *= .5; if (k === 'momento') g *= 1.35;
   if (k === 'polemica') g *= rnd() < .5 ? 3 : -1.5;
   const viral = rnd() < .05 + s.setup.camera * .015; if (viral) g = Math.abs(g) * 8;
   if (k === 'projeto') { const p = s.produtos[s.produtos.length - 1]; if (p) p.usuarios += Math.round(5 + Math.sqrt(s.seguidores) * .6 * (viral ? 5 : 1)); }
-  const c = aplica(s, { seguidores: g, exp: k === 'tutorial' ? 10 : 4, estresse: k === 'polemica' ? 7 : k === 'meme' ? -3 : 0, energia: k === 'tutorial' ? -5 : -1 });
+  const c = aplica(s, { seguidores: g, exp: k === 'tutorial' ? 10 : 4, estresse: k === 'polemica' ? 7 : k === 'desabafo' ? -7 : k === 'meme' || k === 'bicho' ? -3 : k === 'foto' || k === 'livre' ? -2 : 0, energia: k === 'tutorial' ? -5 : -1 });
   return { ganho: Math.round(g), viral, c };
 }
 export const postsPorDia = (s: State) => (s.setup.celular >= 3 ? 4 : 3);
@@ -445,7 +449,7 @@ export function dormir(s: State): Linha[] {
   const d: Delta = { energia: horas * 11, estresse: horas >= 7 ? -8 : horas >= 5 ? 0 : 8 };
   if (nivel(s, 'seg') >= 3) d.estresse! -= 4; if (temSocio(s, 'cuidado')) d.estresse! -= 4;
   const k = carreiraDe(s); if (s.fase === 'juntos' || s.fase === 'casados') { d.estresse! -= k?.efeito === 'estresse' ? 7 : 3; if (k?.efeito === 'energia') d.energia! += 10; if (k?.efeito === 'seguidores') d.seguidores = 6 + Math.sqrt(s.seguidores) * .5; }
-  l.push({ t: `Você dormiu ${String(horas).replace('.', ',')} horas.`, bom: horas >= 7 });
+  l.push({ t: `Você dormiu ${duracao(horas)}.`, bom: horas >= 7 });
   if (!s.hoje.refeicoes) { d.energia! -= 15; l.push({ t: 'Foi dormir sem comer nada. Acordou sem força.', bom: false }); }
   if (s.defeito === 'cafe' && !s.hoje.cafes) { d.estresse! += 8; l.push({ t: 'Um dia inteiro sem café. A cabeça lateja.', bom: false }); }
   if (s.emprego && util(s.dia) && !s.hoje.foi && s.emprego.desde <= s.dia) { d.desempenho = -6; s.faltas++; s.faltasCiclo++; l.push({ t: 'Você faltou ao trabalho. Notaram.', bom: false }); }
@@ -461,6 +465,7 @@ export function dormir(s: State): Linha[] {
   if (s.produtos.length) { const ns = s.socios!.length; renda = Math.round(renda * (temSocio(s, 'vendas') ? 1.25 : 1) * (1 - ns * .1)); aplica(s, { grana: renda }); l.push({ t: `Seus produtos renderam ${reais(renda)} e ${novos >= 0 ? 'ganharam' : 'perderam'} ${n(Math.abs(novos))} usuários.`, bom: novos >= 0 }); }
   // O save não pode crescer para sempre: passou de 100 projetos, o antigo que menos rende sai do ar e vira um número no portfólio
   const sai: Produto[] = []; while (s.produtos.length > MAX_PRODUTOS) { const p = s.produtos.slice(0, -20).reduce((a, b) => (rendaDia(b) < rendaDia(a) ? b : a)); s.produtos.splice(s.produtos.indexOf(p), 1); s.antigos = { n: (s.antigos?.n || 0) + 1, receita: Math.round((s.antigos?.receita || 0) + p.receita) }; sai.push(p); }
+  for (const p of s.produtos.slice(0, -40)) if (p.motivos.length) p.motivos = []; // projeto antigo guarda a nota, não a explicação
   if (sai.length) l.push({ t: sai.length === 1 ? `${sai[0].nome} saiu do ar depois de uma vida longa. Fica no seu portfólio.` : `${sai.length} projetos antigos saíram do ar. Ficam no seu portfólio.`, bom: true });
   if (s.dev && s.equipe.length) { let pts = 0; for (const e of s.equipe) { const a = AJUDANTES.find(a => a.id === e)!; pts += a.pts; s.dev.bugs += a.bugs; } s.dev.prog = Math.min(TIPOS[s.dev.tipo].alvo, s.dev.prog + pts); l.push({ t: `Sua equipe avançou ${s.dev.nome}.`, bom: true }); }
   if (s.dev && temSocio(s, 'ritmo')) { s.dev.prog = Math.min(TIPOS[s.dev.tipo].alvo, s.dev.prog + 8); l.push({ t: `A sociedade rendeu: ${s.dev.nome} avançou durante a noite.`, bom: true }); }

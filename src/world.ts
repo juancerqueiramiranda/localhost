@@ -1,4 +1,5 @@
 // O mapa em pixel: monta cada lugar, anda pelo chão e avisa o que está por perto.
+import { faculdade, farda, veste, visto } from './farda';
 import { bicho, brilho, camaCheia, carro, centro, escuro, lotes, LRUA, moveis, PAISES, pessoa, rua, sombra, type Dir } from './art';
 import { colide, desenhaPlanta, plantaCasa, PLANTADEV, PLANTAESCOLA, PLANTATI, type Planta, type Sala } from './planta';
 import { agendaFilho, agendaPais, agora, irmaos, moraJunto, type Agora } from './rotina';
@@ -72,7 +73,7 @@ export class Mundo extends Phaser.Scene {
     this.tex('escuro', escuro()); this.fundo = this.add.tileSprite(0, 0, 10, 10, 'escuro').setOrigin(0).setDepth(-9999).setScale(.5);
     const p: [number, number] = s.local === 'casa' || s.local === 'pais' ? this.casa(s) : s.local === 'escritorio' ? (trilha(s) === 'ti' ? this.suporte(s) : this.escritorio(s)) : s.local === 'escola' ? this.escola(s) : s.local === 'centro' ? this.centro(s) : s.local === 'passeio' ? cenaPasseio(this, s) : this.rua(s);
     if (!manter || this.bloq.has(this.px + ',' + this.py) || this.px >= this.W || this.py >= this.H) [this.px, this.py] = p;
-    this.eu = this.ator('eu', s.look, this.px, this.py); this.pe = this.chao(this.eu.s.x, this.eu.s.y - 1, 13, 5).setDepth(-700);
+    this.eu = this.ator('eu', visto(s), this.px, this.py); this.pe = this.chao(this.eu.s.x, this.eu.s.y - 1, 13, 5).setDepth(-700);
     this.luz = this.add.rectangle(0, 0, this.W * 16, this.H * 16, 0xffffff).setOrigin(0).setDepth(9000).setBlendMode(Phaser.BlendModes.MULTIPLY);
     const c = document.createElement('canvas'); c.width = 18; c.height = 14; const x = c.getContext('2d')!; x.scale(2, 2); x.fillStyle = '#2b1b34'; x.fillRect(0, 0, 9, 4); x.fillRect(1, 4, 7, 1); x.fillRect(2, 5, 5, 1); x.fillRect(3, 6, 3, 1); x.fillStyle = '#f4b942'; x.fillRect(1, 1, 7, 2); x.fillRect(2, 3, 5, 1); x.fillRect(3, 4, 3, 1); x.fillRect(4, 5, 1, 1);
     this.seta = this.add.image(0, 0, this.tex('seta', c)).setDepth(9500).setScale(.5).setVisible(false);
@@ -113,11 +114,17 @@ export class Mundo extends Phaser.Scene {
     // Seu quarto
     const junto = !!s.par && moraJunto(s, s.par) && !visita, casal = !pais && (junto || t > 0), agp = junto ? agora(s, s.par!) : null, pc = !visita;
     if (!E && pc) { Q.m('mesa', 9, 74, [0, 3, 4, 2], ['pc', s.setup.pc ? 'Computador' : 'Notebook lenhado', 2, 5]); Q.m('cadeira', 29, 92); Q.g(37, 50, '#4fd0c0', .9); if (s.setup.pc >= 4) Q.g(21, 74, '#d8578a', .7); } else { Q.m('comoda', 8, 66, [0, 3, 2, 1]); if (visita) Q.m('caixas', 40, 66, [2, 3, 2, 1]); }
-    Q.m('roupeiro', (Q.w > 8 ? 7 : 6) * 16 - 3, 66, [Q.w > 8 ? 7 : 6, 3, 2, 1], ['roupeiro', 'Guarda-roupa', Q.w > 8 ? 7 : 6, 4]); Q.t(20, 98, 52, 26, pais ? '#3d7fd1' : '#f4b942');
-    const cw = casal ? 3 : 2, bx = Q.w - cw, base = Q.h * 16 - 4; if (casal && agp?.dorme) { const c = camaCheia(s, 'camacasal', [quem(s, s.par!).look]); this.poe('camac', c, (Q.x + bx) * 16 + 1, Q.y * 16 + base); Q.a('cama', 'Cama', bx - 1, 6, bx * 16 + 24, base - 40); this.fecha(Q.x + bx, Q.y + 5, 3, 3); } else Q.m(casal ? 'camacasal' : 'cama', bx * 16 + (casal ? 1 : -2), base, [bx, 5, cw, 3], ['cama', 'Cama', bx - 1, 6]);
-    const irm = pais ? irmaos(s) : []; if (irm[0]) { const g = irm[0], a = agora(s, g.id), X = bx - 3; if (a.dorme) { this.poe('camai', camaCheia(s, 'cama', [g.look]), (Q.x + X) * 16 - 2, Q.y * 16 + base); this.fecha(Q.x + X, Q.y + 5, 2, 3); } else Q.m('cama', X * 16 - 2, base, [X, 5, 2, 3]); Q.p('irmao', X - 1, 6); } else { if (Q.w > 8 && !casal) Q.m('puff', 4 * 16, 112, [4, 6, 1, 1]); Q.m('planta', 2, base + 1, [0, 7, 1, 1]); }
+    // As cabeceiras ficam sempre encostadas na parede do fundo; a cama ocupa as duas primeiras linhas do chão.
+    const irm = pais ? irmaos(s) : [], base = Q.h * 16 - 4, topoCama = 86, cw = casal ? 3 : 2, bx = Q.w - cw, rx = irm[0] ? 8 : 6;
+    Q.m('roupeiro', rx * 16 - 3, 66, [rx, 3, 2, 1], ['roupeiro', 'Guarda-roupa', rx + 1, 4]); if (!irm[0] && bx - 8 > 0) Q.m('criado', (bx - 1) * 16 - 3, 66, [bx - 1, 3, 1, 1]); Q.t(bx * 16 - 12, 80, cw * 16 + 6, 24, pais ? '#3d7fd1' : '#f4b942');
+    if (casal && agp?.dorme) { const c = camaCheia(s, 'camacasal', [quem(s, s.par!).look]); this.poe('camac', c, (Q.x + bx) * 16 + 1, Q.y * 16 + topoCama); Q.a('cama', 'Cama', bx - 1, 5, bx * 16 + 24, 40); this.fecha(Q.x + bx, Q.y + 3, 3, 2); } else Q.m(casal ? 'camacasal' : 'cama', bx * 16 + (casal ? 1 : -2), topoCama, [bx, 3, cw, 2], ['cama', 'Cama', bx - 1, 4]);
+    if (irm[0]) { const a = agora(s, irm[0].id), X = 6; if (a.dorme) { this.poe('camai', camaCheia(s, 'cama', [irm[0].look]), (Q.x + X) * 16 - 2, Q.y * 16 + topoCama); this.fecha(Q.x + X, Q.y + 3, 2, 2); } else Q.m('cama', X * 16 - 2, topoCama, [X, 3, 2, 2]); Q.p('irmao', X, 6); }
+    if (!casal) Q.m('puff', 5 * 16, 118, [5, 6, 1, 1]); Q.m('planta', 2, base + 1, [0, 7, 1, 1]);
     // Quarto dos pais
-    if (D) { D.m('comoda', 8, 66, [0, 3, 2, 1], ['comoda', 'Cômoda', 1, 4]); D.m('roupeiro', 7 * 16, 66, [7, 3, 2, 1]); D.t(84, 98, 66, 26, '#c2455a'); const dorme = (['mae', 'pai'] as const).filter(q => agendaPais(s, q).dorme), c = dorme.length ? camaCheia(s, 'camacasal', dorme.map(q => s.familia[q])) : moveis.camacasal(s); this.poe('camap', c, (D.x + 7) * 16 - 4, D.y * 16 + base); this.fecha(D.x + 7, D.y + 5, 3, 3); D.a('camapais', 'Cama dos seus pais', 6, 6, 7 * 16 + 20, base - 40); D.m('criado', 10 * 16 - 1, 100, [10, 5, 1, 1]); D.m('planta', 2, base + 1, [0, 7, 1, 1]); D.g(166, 70, '#ffb45c', .7); }
+    if (D) {
+      D.m('comoda', 5, 66, [0, 3, 2, 1], ['comoda', 'Cômoda', 1, 4]); D.m('roupeiro', 32, 66, [2, 3, 2, 1]); D.t(7 * 16 - 12, 80, 62, 24, '#c2455a'); const dorme = (['mae', 'pai'] as const).filter(q => agendaPais(s, q).dorme), c = dorme.length ? camaCheia(s, 'camacasal', dorme.map(q => s.familia[q])) : moveis.camacasal(s);
+      this.poe('camap', c, (D.x + 7) * 16 - 4, D.y * 16 + topoCama); this.fecha(D.x + 7, D.y + 3, 3, 2); D.a('camapais', 'Cama dos seus pais', 6, 4, 7 * 16 + 20, 40); D.m('criado', 10 * 16 - 1, 66, [10, 3, 1, 1]); D.m('puff', 2 * 16, 118, [2, 6, 1, 1]); D.m('planta', 2, base + 1, [0, 7, 1, 1]); D.m('planta', 10 * 16 - 3, base + 1, [10, 7, 1, 1]); D.g(166, 40, '#ffb45c', .7);
+    }
     // Escritório
     if (E) { E.m('mesa', 9, 74, [0, 3, 4, 2], ['pc', s.setup.pc ? 'Computador' : 'Notebook lenhado', 2, 5]); E.m('cadeira', 29, 92); E.g(37, 50, '#4fd0c0', .9); if (s.setup.pc >= 4) E.g(21, 74, '#d8578a', .7); E.m('lousab', 6 * 16 - 6, 68, [6, 3, 2, 1], ['quadro', 'Quadro branco', 6, 4]); E.m('rack', 4, base, [0, 7, 1, 1]); if (t > 3) { E.m('rack', 27, base, [1, 7, 2, 1]); E.g(20, 100, '#3d9fe0', .9); } E.m('puff', 5 * 16, 122, [5, 6, 1, 1]); E.m('planta', 7 * 16 - 3, base + 1, [7, 7, 1, 1]); }
     // Quintal, terraço ou jardim
@@ -128,8 +135,15 @@ export class Mundo extends Phaser.Scene {
       s.filhos.forEach((_, i) => F.p('brinca' + i, 4 + (i % 3) * (t > 2 ? 2 : 1), t > 2 ? 6 : 6 + Math.floor(i / 3)));
     }
     // Crianças
-    if (C) s.filhos.forEach((f, i) => { const fase = idade(s, f), a = agendaFilho(s, i, fase), x = i * 2; C.p('chao' + i, Math.min(C.w - 1, x + 1), 5); if (fase === 'bebê') { C.m('berco', x * 16 + 4, base, [x, 7, 1, 1], ['filho' + i, f.nome, x, 6]); return; } const c = a.dorme ? camaCheia(s, 'camafilho', [f.look]) : moveis.camafilho(s); this.poe('camaf' + i, c, (C.x + x) * 16 + 2, C.y * 16 + base); this.fecha(C.x + x, C.y + 6, 1, 2); if (a.dorme) C.a('filho' + i, `${f.nome}, dormindo`, x + 1 < C.w ? x + 1 : x, 6, x * 16 + 10, base - 30); });
-    if (C) { C.t(40, 84, 56, 22, '#2f9e8f'); if (s.filhos.length) C.m('caixad', (C.w - 2) * 16 - 2, 66, [C.w - 2, 3, 2, 1]); else { C.m('caixas', 5, 66, [0, 3, 2, 1], ['bagunca', 'Quartinho da bagunça', 1, 4]); C.m('puff', (C.w - 2) * 16, 116, [C.w - 2, 6, 1, 1]); C.m('planta', 2, base + 1, [0, 7, 1, 1]); } }
+    if (C) {
+      const vaga = [0, 2, 6, 8]; C.t(40, 92, 80, 24, '#2f9e8f');
+      s.filhos.forEach((f, i) => {
+        const fase = idade(s, f), a = agendaFilho(s, i, fase), x = vaga[i % 4] + (i > 3 ? 1 : 0); C.p('chao' + i, 2 + (i * 2) % 7, i % 2 ? 6 : 5);
+        if (fase === 'bebê') { C.m('berco', x * 16 + 2, 66, [x, 3, 1, 1], ['filho' + i, f.nome, x, 4]); return; }
+        const c = a.dorme ? camaCheia(s, 'camafilho', [f.look]) : moveis.camafilho(s); this.poe('camaf' + i, c, (C.x + x) * 16 + 1, C.y * 16 + 74); this.fecha(C.x + x, C.y + 3, 1, 1); if (a.dorme) C.a('filho' + i, `${f.nome}, dormindo`, x, 4, x * 16 + 10, 40);
+      });
+      if (s.filhos.length) C.m('caixad', (C.w - 2) * 16 - 2, 126, [C.w - 2, 7, 2, 1]); else { C.m('caixas', 5, 66, [0, 3, 2, 1], ['bagunca', 'Quartinho da bagunça', 1, 4]); C.m('puff', (C.w - 2) * 16, 116, [C.w - 2, 6, 1, 1]); C.m('planta', 2, base + 1, [0, 7, 1, 1]); }
+    }
     // Quem está em casa agora
     if (pais) { this.morador('mae', 'Mãe', s.familia.mae, agendaPais(s, 'mae')); this.morador('pai', 'Pai', s.familia.pai, agendaPais(s, 'pai')); for (const g of irm) this.morador(g.id, g.nome, g.look, agora(s, g.id)); }
     if (junto && agp) { const P = quem(s, s.par!); this.morador('par', P.nome, P.look, agp); } if (!visita) s.filhos.forEach((f, i) => { const fase = idade(s, f); if (fase !== 'bebê') this.morador('filho' + i, f.nome, f.look, agendaFilho(s, i, fase), fase === 'criança'); });
@@ -147,11 +161,11 @@ export class Mundo extends Phaser.Scene {
     D.t(26, 74, 72, 44, '#2f9e8f'); D.m('pingue', 2 * 16 + 2, 108, [2, 5, 3, 1], ['pingue', 'Pingue-pongue', 3, 6]); D.m('sofa', 10 * 16, 74, [10, 3, 3, 1], ['cochilo', 'Sofá da firma', 11, 4]); D.m('puff', 9 * 16, 112, [9, 6, 1, 1]); D.m('puff', 12 * 16, 118, [12, 6, 1, 1]); D.m('planta', 14 * 16 - 3, 126, [14, 7, 1, 1]);
     const casa = s.emprego?.empresa === 'Nuvemzinha', G: [string, string, Look, [number, number, number, number], [number, number]][] = casa ? [['davi', 'Davi', NPCS.davi, [8, 6, 8, 5], [21, 6]], ['caio', 'Caio', NPCS.caio, [12, 6, 12, 5], [25, 6]], ['regina', 'Regina', NPCS.regina, [13, 4, 14, 4], [23, 5]]]
       : [['colega1', 'Colega de time', { pele: 1, cabelo: 14, cor: 2, camisa: 7, oculos: true, cilios: true }, [8, 6, 8, 5], [21, 6]], ['colega2', 'Colega de time', { pele: 4, cabelo: 11, cor: 0, camisa: 2, oculos: false }, [12, 6, 12, 5], [25, 6]], ['chefe', 'Liderança', { pele: 2, cabelo: 13, cor: 5, camisa: 4, oculos: false, cilios: true, veste: { tronco: 'terno' } }, [13, 4, 14, 4], [23, 5]]];
-    for (const [id, n, L, a, b] of G) { if (casa && s.equipe.includes(id)) continue; if (tarde && id !== 'regina' && id !== 'chefe') continue; if (almoco) this.npc(id, n, L, ...b); else this.npc(id, n, L, ...a); } this.doTrabalho(s, [[6, 4], [15, 6]], [[22, 8], [26, 8]], almoco);
+    for (const [id, n, L, a, b] of G) { if (casa && s.equipe.includes(id)) continue; if (tarde && id !== 'regina' && id !== 'chefe') continue; const V = veste(L, farda(s)); if (almoco) this.npc(id, n, V, ...b); else this.npc(id, n, V, ...a); } this.doTrabalho(s, [[6, 4], [15, 6]], [[22, 8], [26, 8]], almoco);
     this.glow(136, 108, '#4fd0c0', .8); this.glow(200, 108, '#4fd0c0', .8); return [16, 4];
   }
   /** Pessoas criadas pelo jogador que trabalham no mesmo lugar. */
-  doTrabalho(s: State, mesa: [number, number][], copa: [number, number][], almoco: boolean) { let i = 0; for (const g of criadas(s)) if (i < 2 && agora(s, g.id).onde === 'trabalho') { const p = (almoco ? copa : mesa)[i++]; this.npc(g.id, g.nome, g.look, p[0], p[1]); } }
+  doTrabalho(s: State, mesa: [number, number][], copa: [number, number][], almoco: boolean) { let i = 0; for (const g of criadas(s)) if (i < 2 && agora(s, g.id).onde === 'trabalho') { const p = (almoco ? copa : mesa)[i++]; this.npc(g.id, g.nome, veste(g.look, farda(s)), p[0], p[1]); } }
   /** Suporte: bancada, impressora, sala dos servidores e estoque. */
   suporte(s: State): [number, number] {
     this.planta(PLANTATI); const K = this.sala('copa')!, V = this.sala('servidores')!, E = this.sala('estoque')!, almoco = s.h >= 12 && s.h < 13.5, tarde = s.h >= 18;
@@ -161,12 +175,12 @@ export class Mundo extends Phaser.Scene {
     for (const x of [0, 2, 4]) V.m('rack', x * 16 + 5, 70, [x, 3, 2, 1]); V.m('rack', 9 * 16 + 4, 70, [9, 3, 1, 1]); V.a('servidor', 'Servidores', 1, 4, 24, 20); V.m('mesafirma', 4 * 16, 112, [4, 6, 3, 1]); V.g(30, 50, '#3d9fe0', 1.4); V.g(80, 50, '#2fc0a8', 1.2);
     E.m('prateleira', 3 * 16, 68, [3, 3, 2, 1]); E.m('caixas', 9 * 16, 70, [9, 3, 2, 1], ['estoque', 'Estoque de peças', 9, 4]); E.m('caixas', 11 * 16, 122, [11, 6, 2, 1]); E.m('caixas', 4, 120, [0, 6, 2, 1]); E.m('bancopc', 4 * 16, 112, [4, 6, 3, 1]);
     const casa = s.emprego?.empresa === 'RedeBoa Suporte', G: [string, string, Look, [number, number, number, number], [number, number]][] = casa ? [['marli', 'Marli', NPCS.marli, [13, 6, 14, 6], [19, 6]], ['wes', 'Wesley', NPCS.wes, [9, 6, 9, 7], [23, 6]]] : [['chefe', 'Coordenação', { pele: 1, cabelo: 13, cor: 5, camisa: 4, oculos: true, veste: { tronco: 'polo' } }, [13, 6, 14, 6], [19, 6]], ['colega1', 'Colega do suporte', { pele: 5, cabelo: 11, cor: 0, camisa: 1, oculos: false, veste: { tronco: 'polo', cabeca: 'bone' } }, [9, 6, 9, 7], [23, 6]]];
-    for (const [id, n, L, a, b] of G) { if (tarde && id !== 'marli' && id !== 'chefe') continue; if (id === 'wes' && s.h >= 15 && !tarde) this.npc(id, n, L, 5, 15); else if (almoco) this.npc(id, n, L, ...b); else this.npc(id, n, L, ...a); } this.doTrabalho(s, [[4, 7], [11, 5]], [[20, 8], [24, 8]], almoco);
+    for (const [id, n, L, a, b] of G) { if (tarde && id !== 'marli' && id !== 'chefe') continue; const V = veste(L, farda(s)); if (id === 'wes' && s.h >= 15 && !tarde) this.npc(id, n, V, 5, 15); else if (almoco) this.npc(id, n, V, ...b); else this.npc(id, n, V, ...a); } this.doTrabalho(s, [[4, 7], [11, 5]], [[20, 8], [24, 8]], almoco);
     this.glow(106, 70, '#4fd0c0', .8); return [14, 4];
   }
   /** A escola inteira: sala, laboratório, pátio com cantina e biblioteca. À noite é a faculdade. */
   escola(s: State): [number, number] {
-    const noite = s.h >= 14 && (s.h >= 17.5 || s.matriculas.some(m => m.id === 'cc' || m.id === 'ads')), ja = s.hoje.aulas.length > 0, recreio = !noite && ja && s.h >= RECREIO && s.h < 11, vazia = !noite && s.h >= 12; this.planta(PLANTAESCOLA); const L = this.sala('lab')!, P = this.sala('patio')!, B = this.sala('biblioteca')!;
+    const noite = faculdade(s), ja = s.hoje.aulas.length > 0, recreio = !noite && ja && s.h >= RECREIO && s.h < 11, vazia = !noite && s.h >= 12; this.planta(PLANTAESCOLA); const L = this.sala('lab')!, P = this.sala('patio')!, B = this.sala('biblioteca')!;
     this.poe('lousa', moveis.lousa(s), 48, 34, 30); this.poe('porta', moveis.porta(s), 218, 48, 40); this.alvos.push({ id: 'sairaula', nome: 'Saída', tx: 14, ty: 3, x: 228, y: 12 }); this.pt.porta = [14, 3]; this.movel('mesaprof', 24, 70, [1, 3, 3, 1]);
     for (const y of [5, 7]) for (const x of [2, 5, 8, 11]) this.movel('carteira', x * 16 - 3, (y + 1) * 16, [x, y, 1, 1]); this.alvos.push({ id: 'carteira', nome: 'Sua carteira', tx: 8, ty: 8, x: 136, y: 104 });
     for (const [x, y] of [[1, 3], [5, 3], [2, 7], [6, 7]]) L.m('bancopc', x * 16, y * 16 + (y === 3 ? 20 : 18), [x, y, 3, 1]); L.a('lab', 'Laboratório de informática', 2, 4, 40, 30); L.g(40, 40, '#4fd0c0', 1); L.g(104, 40, '#4fd0c0', 1);
