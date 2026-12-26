@@ -15,6 +15,7 @@ export interface Passeio { lugar: string; com: Pid; tipo: 'encontro' | 'role'; f
 export type Msg = [0 | 1 | 2, string, number, number, string?];
 export interface Conversa { m: Msg[]; n?: number; q?: string; v?: string[] }
 export interface State {
+  /** Em local 'escola': verdadeiro no campus da universidade, falso no Instituto Ada. */ uni?: boolean;
   gente?: Amor[]; zap?: Record<string, Conversa>; passeio?: Passeio | null; yt?: { vistos: Record<string, number>; insc: string[]; canal?: { nome: string; inscritos: number; videos: { t: string; v: number; d: number }[] } };
   antigos?: { n: number; receita: number };
   curriculos?: Curriculo[]; convites?: Convite[]; rede?: { conexoes: number; textos: number; feed: Post[] };
@@ -85,9 +86,9 @@ export interface Curso { nome: string; tipo: 'escola' | 'faculdade' | 'curso'; t
 export const CURSOS: Record<CursoId, Curso> = {
   medio: { nome: 'Ensino médio', tipo: 'escola', turno: 'manhã', aulas: 36, mes: 0, idade: 14, medio: false, ramo: null, prova: false, desc: 'De segunda a sexta, das 7h ao meio-dia.', abre: 'Aprendiz, estágio e faculdade' },
   tecnico: { nome: 'Técnico em informática', tipo: 'curso', turno: 'online', aulas: 14, mes: 90, idade: 14, medio: false, ramo: 'back', prova: false, desc: 'Dá para fazer junto com a escola.', abre: 'Estágio, T.I. e a primeira vaga de dev' },
-  ads: { nome: 'Análise e Desenvolvimento de Sistemas', tipo: 'faculdade', turno: 'noite', aulas: 26, mes: 320, idade: 17, medio: true, ramo: 'front', prova: false, desc: 'Presencial, à noite, no Instituto Ada.', abre: 'Estágio e vagas que pedem diploma' },
+  ads: { nome: 'Análise e Desenvolvimento de Sistemas', tipo: 'faculdade', turno: 'noite', aulas: 26, mes: 0, idade: 17, medio: true, ramo: 'front', prova: false, desc: 'Curso mais curto da UFLH, à noite. Também é público.', abre: 'Estágio e vagas que pedem diploma' },
   ead: { nome: 'Sistemas de Informação EAD', tipo: 'faculdade', turno: 'online', aulas: 28, mes: 160, idade: 17, medio: true, ramo: 'back', prova: false, desc: 'Pelo computador, na hora que der.', abre: 'Estágio e vagas que pedem diploma' },
-  cc: { nome: 'Ciência da Computação', tipo: 'faculdade', turno: 'noite', aulas: 40, mes: 0, idade: 17, medio: true, ramo: 'back', prova: true, desc: 'Pública e de graça, mas tem vestibular.', abre: 'Salário inicial maior e mais lógica' },
+  cc: { nome: 'Ciência da Computação', tipo: 'faculdade', turno: 'noite', aulas: 40, mes: 0, idade: 17, medio: true, ramo: 'back', prova: true, desc: 'Na UFLH, a universidade federal, à noite. Pública e de graça.', abre: 'Salário inicial maior e mais lógica' },
   bootcamp: { nome: 'Bootcamp Do Zero ao Deploy', tipo: 'curso', turno: 'online', aulas: 9, mes: 480, idade: 16, medio: false, ramo: 'front', prova: false, desc: 'Rápido, intenso e cheio de post-it.', abre: 'A primeira vaga de dev' },
   ingles: { nome: 'Inglês na Wizardoida', tipo: 'curso', turno: 'online', aulas: 12, mes: 140, idade: 14, medio: false, ramo: null, prova: false, desc: 'The book is on the table, e muito mais.', abre: 'Vagas em dólar e no exterior' },
   nuvem: { nome: 'Certificação em nuvem AWesomeS', tipo: 'curso', turno: 'online', aulas: 10, mes: 350, idade: 16, medio: false, ramo: 'seg', prova: false, desc: 'O computador de outra pessoa, com carteirinha.', abre: 'Infraestrutura e cargos altos de T.I.' },
@@ -141,7 +142,7 @@ export const COMECOS: Record<ComecoId, { nome: string; desc: string; efeito: str
   aprendiz_dev: { nome: 'Jovem aprendiz de programação', desc: 'Meio período ajudando o time de dev.', efeito: 'R$ 740 por mês, 1 tarefa por dia', idade: [14, 23] },
   estagio_ti: { nome: 'Estágio em T.I.', desc: 'Estuda e atende quem esqueceu a senha.', efeito: 'R$ 980 por mês, 1 chamado por dia', idade: [16, 99] },
   estagio_dev: { nome: 'Estágio de dev', desc: 'Estuda e mexe no código que ninguém quer mexer.', efeito: 'R$ 1.150 por mês, 1 tarefa por dia', idade: [16, 99] },
-  facul: { nome: '‹Calouro|Caloura› da faculdade', desc: 'Ciência da Computação à noite, sem emprego ainda.', efeito: 'Curso de graça e R$ 900 guardados', idade: [17, 99] },
+  facul: { nome: '‹Calouro|Caloura› da faculdade', desc: 'Ciência da Computação na UFLH, a federal, à noite. Sem emprego ainda.', efeito: 'Curso de graça e R$ 900 guardados', idade: [17, 99] },
   ti: { nome: '‹Técnico|Técnica› de T.I.', desc: 'Suporte em tempo integral. Muita gente começa aqui.', efeito: 'R$ 1.700 por mês', idade: [18, 99] },
   dev: { nome: 'Dev em experiência', desc: 'Direto na programação, com 30 dias para provar que dá conta.', efeito: 'R$ 1.100 por mês, vaga no fim do teste', idade: [18, 99] },
   padaria: { nome: 'Balcão da padaria', desc: 'Trabalha com o seu Osmar e estuda código por fora.', efeito: 'R$ 1.250 por mês, meio período', idade: [16, 99] },
@@ -407,7 +408,7 @@ export function atualizaSave(s: State): State {
   if (!s.sexo) { s.sexo = s.look.cilios && !s.look.barba ? 'f' : 'm'; s.flags.perguntaSexo = 1; for (const p of Object.keys(s.afeto)) s.flags['abre_' + p] = 1; }
   s.curriculos ??= []; s.convites ??= []; s.rede ??= { conexoes: Math.min(150, 9 + s.dia), textos: 0, feed: [] };
   s.gente ??= []; s.zap ??= {}; s.yt ??= { vistos: {}, insc: [] }; s.familia.tmae ??= 'hospital'; s.familia.tpai ??= 'onibus'; if (s.amor) { s.amor.idade0 ??= s.idade0; s.amor.rel ??= s.par === 'amor' ? 'namoro' : 'amigo'; } if (s.local === 'passeio' && !s.passeio) s.local = 'casa';
-  s.socios ??= []; s.hoje.aulas ??= []; s.hoje.vagas ??= []; s.hoje.jogou ??= 0; return s;
+  s.uni ??= s.local === 'escola' && s.h >= 14; s.socios ??= []; s.hoje.aulas ??= []; s.hoje.vagas ??= []; s.hoje.jogou ??= 0; return s;
 }
 /** Estilo aumenta o alcance dos posts e o valor das publis: +1% por ponto, até 60%. */
 export const bonusEstilo = (s: State) => Math.min(.6, pontosEstilo(s.look.veste) * .01);

@@ -72,6 +72,7 @@ export function cenaPasseio(m: Mundo, s: State): [number, number] {
   } else {
     saida(1, 9); ini = [2, 9]; A_praia(m, s);
   }
+  for (const [x, y] of ({ parque: [[5, 11], [13, 11], [17, 11]], feira: [[7, 11], [16, 11]], show: [[6, 13], [18, 13]], praia: [[7, 6], [15, 6]] } as Record<string, [number, number][]>)[k] || []) m.postinho(x, y);
   for (const a of [...m.alvos]) if (a.id.startsWith('pub')) m.alvos.splice(m.alvos.indexOf(a), 1);
   return ini!;
 }

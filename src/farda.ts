@@ -18,8 +18,8 @@ export function traje(l: Look, sexo: 'f' | 'm', idade: number): Farda {
 }
 export const naPraia = (s: State) => s.local === 'passeio' && s.passeio?.lugar === 'praia';
 export const veste = (l: Look, f?: Farda | null): Look => (f ? { ...l, veste: { ...l.veste, ...f.v } } : l);
-/** À noite a escola vira faculdade, e lá ninguém usa farda. */
-export const faculdade = (s: State) => s.h >= 14 && (s.h >= 17.5 || s.matriculas.some(m => m.id === 'cc' || m.id === 'ads'));
+/** A faculdade é outro lugar, o campus da UFLH, e lá ninguém usa farda. */
+export const faculdade = (s: State) => s.local === 'escola' && !!s.uni;
 export function farda(s: State): Farda | null {
   if (naPraia(s)) return traje(s.look, s.sexo === 'f' ? 'f' : 'm', anos(s));
   if (s.local === 'escola') return !faculdade(s) && !s.diplomas.includes('medio') ? ESCOLAR : null; if (!s.emprego || s.emprego.remoto) return null; const f = FIRMAS[s.emprego.empresa] || null;

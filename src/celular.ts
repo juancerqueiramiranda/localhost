@@ -1,5 +1,5 @@
 // O celular: rede social, loja, garagem, imóveis, contatos, projetos, banco, perfil e metas.
-import { aparelho, carro, icone, retrato } from './art';
+import { aparelho, carro, icone, PAISES, retrato } from './art';
 import { quem } from './data';
 import * as R from './state';
 import { ITENS, nomeFama } from './estilo';
@@ -64,7 +64,7 @@ export function garagem(s: State, c: HTMLElement, pos: Pos, re: () => void) {
 }
 function estudos(s: State, c: HTMLElement, pos: Pos, re: () => void) {
   c.append(el('p', {}, `${R.anos(s)} anos. ${s.diplomas.length ? 'Concluído: ' + s.diplomas.map(d => R.CURSOS[d as R.CursoId].nome).join(', ') + '.' : 'Nenhum diploma ainda.'}`));
-  for (const m of s.matriculas) { const C = R.CURSOS[m.id]; c.append(el('div.cartao', {}, el('div.linhaa', {}, el('h4', {}, C.nome), el('small', {}, C.turno)), barra(m.feitas / m.total * 100, 'agua', 'Progresso'), el('p', {}, `${m.feitas} de ${m.total} aulas. ${R.temProva(m) ? 'A próxima é prova.' : ''} ${C.turno === 'online' ? 'Assista pelo computador de casa.' : C.turno === 'noite' ? 'Saia de casa ou do trabalho depois das 14:00.' : 'Saia de casa de manhã.'}`), C.tipo !== 'escola' && botao('Trancar o curso', () => { s.matriculas = s.matriculas.filter(x => x !== m); re(); }, 'op'))); }
+  for (const m of s.matriculas) { const C = R.CURSOS[m.id]; c.append(el('div.cartao', {}, el('div.linhaa', {}, el('h4', {}, C.nome), el('small', {}, C.turno)), barra(m.feitas / m.total * 100, 'agua', 'Progresso'), el('p', {}, `${m.feitas} de ${m.total} aulas. ${R.temProva(m) ? 'A próxima é prova.' : ''} ${C.turno === 'online' ? 'Assista pelo computador de casa.' : C.turno === 'noite' ? `Aula às 18:00, na ${PAISES[s.pais || 'br'].sigla}, no fim da rua. O campus abre às 7:00.` : 'Saia de casa de manhã.'}`), C.tipo !== 'escola' && botao('Trancar o curso', () => { s.matriculas = s.matriculas.filter(x => x !== m); re(); }, 'op'))); }
   for (const id of Object.keys(R.CURSOS) as R.CursoId[]) { const C = R.CURSOS[id]; if (s.diplomas.includes(id) || s.matriculas.some(m => m.id === id) || id === 'medio') continue; const f = R.faltaCurso(s, id); c.append(el('div.cartao' + (f.length ? '.fraco' : ''), {}, el('div.linhaa', {}, el('h4', {}, C.nome), el('b.verde', {}, C.mes ? R.reais(C.mes) : 'De graça')), el('p', {}, `${C.desc} ${C.aulas} aulas${C.mes ? ', mensalidade a cada 10 dias' : ''}.`), el('p', {}, 'Abre: ' + (C.abre[0].toLowerCase() + C.abre.slice(1))), botao(f.length ? 'Falta: ' + f.join(', ') : 'Fazer matrícula', () => { R.matricular(s, id); som('nivel'); chips([...R.aplica(s, { grana: -C.mes, exp: 15 }), { t: C.nome, bom: true }]); re(); }, 'forte', !!f.length))); }
 }
 function casas(s: State, c: HTMLElement, pos: Pos, re: () => void) {

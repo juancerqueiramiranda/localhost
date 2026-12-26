@@ -39,12 +39,14 @@ export const ORDENS: Ordem[] = [
 // Ordens equivalentes que também contam como certas (índices da solução).
 export const EQUIVALENTES: Record<number, number[][]> = { 6: [[1, 0, 2, 3, 4], [1, 2, 0, 3, 4]] };
 
-export type Quem = 'mae' | 'pai' | 'marli' | 'wes' | 'ivone' | 'nanda' | 'regina' | 'davi' | 'caio' | 'osmar' | 'cida' | 'recrutador' | 'eu' | 'gato';
-export const PESSOAS: Record<Quem, string> = { mae: 'Mãe', pai: 'Pai', marli: 'Marli, coordenadora', wes: 'Wesley', ivone: 'Professora Ivone', nanda: 'Nanda', regina: 'Regina, tech lead', davi: 'Davi', caio: 'Caio', osmar: 'Seu Osmar', cida: 'Dona Cida', recrutador: 'Contato desconhecido', eu: 'Você', gato: 'Null' };
+export type Quem = 'mae' | 'pai' | 'marli' | 'wes' | 'ivone' | 'nanda' | 'regina' | 'davi' | 'caio' | 'osmar' | 'cida' | 'rafa' | 'zefa' | 'recrutador' | 'eu' | 'gato';
+export const PESSOAS: Record<Quem, string> = { mae: 'Mãe', pai: 'Pai', marli: 'Marli, coordenadora', wes: 'Wesley', ivone: 'Professora Ivone', nanda: 'Nanda', regina: 'Regina, tech lead', davi: 'Davi', caio: 'Caio', osmar: 'Seu Osmar', cida: 'Dona Cida', rafa: 'Rafa, do centro acadêmico', zefa: 'Dona Zefa, do bandejão', recrutador: 'Contato desconhecido', eu: 'Você', gato: 'Null' };
 export type Mini = 'bug' | 'ordem' | 'flow' | 'imprime' | 'chamado' | 'cabos' | 'pecas' | 'phishing' | 'prova' | 'troco';
 export interface Opcao { t: string; req?: [Attr, number]; mini?: Mini; aviso?: string; r: (s: State, stars: number) => { t: string; d?: Delta } }
 export interface Evento { id: string; onde: 'acordar' | 'escritorio' | 'suporte' | 'escola' | 'casa'; quem: Quem; se: (s: State) => boolean; t: (s: State) => string; ops: Opcao[] }
 
+/** Aulas já feitas do curso da UFLH, ou -1 para quem não está no campus como estudante. */
+const fe = (s: State) => (s.uni ? s.matriculas.find(m => m.id === 'cc' || m.id === 'ads')?.feitas ?? -1 : -1);
 export const EVENTOS: Evento[] = [
   { id: 'inicio', onde: 'acordar', quem: 'mae', se: s => s.dia === 1, t: s => `${s.nome}, meu bem! ${{ estudante: 'Hoje tem aula, então nada de ficar no computador de manhã.', aprendiz_ti: 'Aula de manhã e primeiro dia de aprendiz à tarde. Seu primeiro salário, que orgulho!', aprendiz_dev: 'Aula de manhã e primeiro dia de aprendiz à tarde. Seu primeiro salário, que orgulho!', estagio_ti: 'Primeiro dia de estágio! Leva um casaco, sala de computador é gelada.', estagio_dev: 'Primeiro dia de estágio! Leva um casaco, sala de computador é gelada.', facul: 'Universidade pública! Já contei para a rua inteira. Leva um casaco para a aula da noite.', ti: 'Primeiro dia no suporte! Já falei para todo mundo que você é da informática.', dev: 'Primeiro dia no emprego novo, né? São 30 dias de experiência, então capricha.', padaria: 'O seu Osmar falou bem de você. Traz pão quando voltar, tá?', freela: 'Trabalhar ‹sozinho|sozinha› é corajoso. Se faltar dinheiro você me fala, viu?' }[s.comeco] || 'Dia novo, vida nova.'} E come direito! Sua tia perguntou se você conserta impressora.`, ops: [
     { t: 'Pode deixar, mãe. Te amo!', r: s => ({ t: s.casa < 0 ? 'Ela te dá um beijo na testa e um pão com manteiga.' : 'Ela manda onze figurinhas de bom dia.', d: { estresse: -5 } }) },
@@ -148,18 +150,43 @@ export const EVENTOS: Evento[] = [
   { id: 'forro', onde: 'suporte', quem: 'wes', se: s => dc(s) >= 18, t: () => 'Tem um cabo no forro que ninguém sabe para onde vai. Se tirar, cai a internet do terceiro andar. A empresa só tem dois andares.', ops: [
     { t: 'Seguir o cabo até o fim', mini: 'cabos', r: (s, n) => n >= 2 ? { t: 'Ele termina na padaria do seu Osmar. Agora tudo faz sentido.', d: { desempenho: 4, energia: 8, exp: 25 } } : { t: 'Você saiu do forro com teia de aranha e nenhuma resposta.', d: { energia: -8, estresse: 3 } } },
     { t: 'Etiquetar "NÃO MEXER"', r: () => ({ t: 'É assim que nascem as lendas.', d: { estresse: -4 } }) }] },
+  // A vida na UFLH
+  { id: 'u_calourada', onde: 'escola', quem: 'rafa', se: s => fe(s) >= 0 && fe(s) < 12, t: () => 'Oi! Eu sou Rafa, do centro acadêmico. Você entrou agora, né? Aqui o trote é solidário: a gente junta alimento para o bairro e depois tem bolo. Vem?', ops: [
+    { t: 'Vou, e carrego caixa', r: () => ({ t: 'Trezentos quilos de alimento e um bolo torto. Você já conhece metade do campus.', d: { estresse: -10, energia: -8, exp: 20, comunicacao: 1 } }) },
+    { t: 'Ajudo a fazer a planilha', r: () => ({ t: 'A planilha ficou tão boa que virou oficial. Parabéns, agora é sua para sempre.', d: { exp: 28, estresse: -4 } }) },
+    { t: 'Só vim pelo bolo', r: () => ({ t: '"Sinceridade é o primeiro valor da universidade", disse Rafa, cortando um pedaço enorme.', d: { energia: 10, estresse: -6 } }) }] },
+  { id: 'u_fila', onde: 'escola', quem: 'zefa', se: s => fe(s) >= 2, t: () => 'Meu bem, me ajuda? O sistema da catraca caiu e a fila já está no ponto do circular. Tem trezentas pessoas e um frango que não vai se servir sozinho.', ops: [
+    { t: 'Arrumar a catraca', mini: 'cabos', r: (s, n) => n >= 2 ? { t: 'A catraca apitou e a fila inteira comemorou como gol. Seu prato veio com três pedaços.', d: { exp: 40, energia: 18, estresse: -8, seguidores: 25 } } : { t: 'Ela voltou, mas agora só gira para trás. Todo mundo entrou de costas. Funcionou.', d: { exp: 20, energia: 10 } } },
+    { t: 'Anotar os nomes no papel', r: () => ({ t: 'Trezentos nomes, sete Joões na sequência e nenhum erro. A dona Zefa te adotou.', d: { exp: 22, energia: -6, estresse: -3 } }) },
+    { t: 'Entrar na fila e fazer amizade', r: () => ({ t: 'Quarenta minutos. Você saiu com um grupo de estudos e uma receita de farofa.', d: { estresse: -8, comunicacao: 1 } }) }] },
+  { id: 'u_matricula', onde: 'escola', quem: 'nanda', se: s => fe(s) >= 5, t: () => 'O site da matrícula caiu. De novo. Abre às seis, cai às seis e um. Eu estou com nove abas abertas e uma vela acesa.', ops: [
+    { t: 'Descobrir o que derrubou', mini: 'chamado', r: (s, n) => n >= 2 ? { t: 'Você mandou um relatório para o setor de T.I. Eles responderam "obrigado" e, dez minutos depois, o site voltou.', d: { exp: 45, estresse: -6, logica: 1 } } : { t: 'Voltou por três minutos. Deu para se matricular em "Introdução à Cerâmica". Vai que é bom.', d: { exp: 20, criatividade: 1 } } },
+    { t: 'Ir à secretaria com um papel', r: () => ({ t: 'A moça da secretaria carimbou, sorriu e resolveu em dois minutos. O papel venceu.', d: { estresse: -6, exp: 12 } }) }] },
+  { id: 'u_capivara', onde: 'escola', quem: 'ivone', se: s => fe(s) >= 8, t: () => 'Pessoal, sem movimentos bruscos. A capivara entrou no anfiteatro e sentou na primeira fila. É a primeira vez que alguém senta na primeira fila.', ops: [
+    { t: 'Abrir a porta e esperar', r: () => ({ t: 'Ela assistiu à aula até o fim, levantou e saiu. Presença confirmada.', d: { estresse: -14, exp: 15 } }) },
+    { t: 'Registrar o momento', r: () => ({ t: 'A foto rodou o país. A legenda: "a única que fez a leitura".', d: { seguidores: 90, estresse: -8 } }) }] },
+  { id: 'u_bolsa', onde: 'escola', quem: 'ivone', se: s => fe(s) >= 11, t: () => 'Abriu uma bolsa de iniciação científica. O dinheiro é pouco, o prazo é curto e o assunto é ótimo. Você me lembra de mim, antes do reumatismo. Quer tentar?', ops: [
+    { t: 'Apresentar uma ideia de pesquisa', mini: 'flow', r: (s, n) => n >= 2 ? { t: 'Bolsa aprovada! Primeira parcela na conta e o seu nome numa porta que não fecha direito.', d: { grana: 700, exp: 60, logica: 1 } } : { t: 'Ficou em segundo na lista. Ele arrumou uma ajuda de custo e pediu para tentar de novo.', d: { grana: 200, exp: 30 } } },
+    { t: 'Agradecer e focar nas aulas', r: () => ({ t: '"Sábio também", ele disse. "A pesquisa espera. Ela sempre espera."', d: { estresse: -5, exp: 12 } }) }] },
+  { id: 'u_greve', onde: 'escola', quem: 'rafa', se: s => fe(s) >= 15, t: () => 'Assembleia hoje no pátio! Professores e técnicos estão de greve: pedem salário em dia e conserto no telhado da biblioteca, que chove mais dentro do que fora. Vai ter aula pública no gramado.', ops: [
+    { t: 'Ir à assembleia', r: () => ({ t: 'Duas horas, quarenta falas e uma votação. No fim, consertaram o telhado. Uma parte.', d: { exp: 28, comunicacao: 1, energia: -5 } }) },
+    { t: 'Dar uma oficina na aula pública', req: ['comunicacao', 5], r: () => ({ t: 'Você ensinou programação com giz no chão. Uma senhora do bairro resolveu tudo antes da turma.', d: { exp: 50, seguidores: 40, estresse: -6 } }) },
+    { t: 'Estudar na biblioteca, de guarda-chuva', r: () => ({ t: 'Rendeu muito. O livro de redes secou no varal do centro acadêmico.', d: { exp: 24, estresse: 2 } }) }] },
+  { id: 'u_jogos', onde: 'escola', quem: 'nanda', se: s => fe(s) >= 20, t: () => 'Jogos universitários no fim de semana! A atlética precisa de gente na bateria, no vôlei e, principalmente, na torcida. Ano passado a torcida ganhou mais que o time.', ops: [
+    { t: 'Entrar no time de vôlei', r: () => ({ t: 'Vocês perderam na final para a turma da Educação Física. Era esperado. Foi lindo.', d: { energia: -14, estresse: -16, exp: 25 } }) },
+    { t: 'Puxar a torcida', r: () => ({ t: 'Você inventou um grito sobre ponto e vírgula. Ele vai durar mais que o seu diploma.', d: { estresse: -14, criatividade: 1, seguidores: 30 } }) }] },
   // Escola e faculdade
   { id: 'grupo', onde: 'escola', quem: 'nanda', se: s => s.dia >= 2, t: s => `Oi, ${s.nome}, né? Eu sou a Nanda. Trabalho em grupo: somos quatro. Um sumiu, um "vai ver", e sobramos nós. Como a gente divide?`, ops: [
     { t: 'Eu faço a parte do computador', r: () => ({ t: 'Ela pesquisa, você monta. Nota boa e uma amizade nova.', d: { exp: 20, estresse: -4, criatividade: 1 } }) },
-    { t: 'Convencer os outros dois', req: ['comunicacao', 4], r: () => ({ t: 'Milagre: os quatro fizeram. A professora desconfiou.', d: { exp: 35, comunicacao: 1 } }) },
+    { t: 'Convencer os outros dois', req: ['comunicacao', 4], r: () => ({ t: 'Milagre: os quatro fizeram. Na correção, desconfiaram.', d: { exp: 35, comunicacao: 1 } }) },
     { t: 'Fazer tudo de madrugada', r: () => ({ t: 'Ficou ótimo. Os quatro tiraram dez. Você não sente as pernas.', d: { exp: 25, energia: -14, estresse: 6 } }) }] },
   { id: 'laboratorio', onde: 'escola', quem: 'ivone', se: s => s.dia >= 6, t: () => 'O laboratório parou: dez computadores e nenhum liga. A empresa vem só no mês que vem. Alguém aqui entende disso?', ops: [
-    { t: 'Eu dou uma olhada', mini: 'chamado', r: (s, n) => n >= 2 ? { t: 'Era o disjuntor. A escola inteira agora conhece você.', d: { exp: 40, seguidores: 30, estresse: -5 } } : { t: 'Três voltaram a ligar. Dois tocam uma música que ninguém pediu.', d: { exp: 20, estresse: 3 } } },
+    { t: 'Eu dou uma olhada', mini: 'chamado', r: (s, n) => n >= 2 ? { t: 'Era o disjuntor. Agora todo mundo aqui conhece você.', d: { exp: 40, seguidores: 30, estresse: -5 } } : { t: 'Três voltaram a ligar. Dois tocam uma música que ninguém pediu.', d: { exp: 20, estresse: 3 } } },
     { t: 'Ficar em silêncio', r: () => ({ t: 'A turma volta para a sala. A Nanda te olha de canto.', d: { estresse: 2 } }) }] },
-  { id: 'feira', onde: 'escola', quem: 'nanda', se: s => s.dia >= 12, t: s => `Vai ter feira de projetos! ${s.produtos.length ? 'Leva aquele que você publicou, vai.' : 'Dá para mostrar alguma coisa que você está criando?'} O prêmio é R$ 150 e uma medalha de plástico.`, ops: [
+  { id: 'feira', onde: 'escola', quem: 'nanda', se: s => !s.uni && s.dia >= 12, t: s => `Vai ter feira de projetos! ${s.produtos.length ? 'Leva aquele que você publicou, vai.' : 'Dá para mostrar alguma coisa que você está criando?'} O prêmio é R$ 150 e uma medalha de plástico.`, ops: [
     { t: 'Apresentar um projeto', mini: 'flow', r: (s, n) => n >= 2 ? { t: 'Primeiro lugar! A medalha é horrorosa. Você nunca mais tirou.', d: { grana: 150, exp: 50, estresse: -8 } } : { t: 'Travou no palco, mas as crianças adoraram o botão que não fazia nada.', d: { exp: 25, estresse: 5 } } },
     { t: 'Ajudar no projeto da Nanda', r: () => ({ t: 'Um vulcão que manda mensagem quando explode. Vocês ficaram em segundo.', d: { exp: 30, estresse: -8, criatividade: 1 } }) }] },
-  { id: 'cola', onde: 'escola', quem: 'nanda', se: s => s.dia >= 17, t: () => 'O pessoal do fundo está vendendo o gabarito da prova por R$ 20. É de mentira, mas ninguém percebeu ainda.', ops: [
+  { id: 'cola', onde: 'escola', quem: 'nanda', se: s => !s.uni && s.dia >= 17, t: () => 'O pessoal do fundo está vendendo o gabarito da prova por R$ 20. É de mentira, mas ninguém percebeu ainda.', ops: [
     { t: 'Montar um grupo de estudos', r: () => ({ t: 'Vieram nove pessoas. Uma trouxe bolo. Todo mundo aprendeu.', d: { exp: 30, comunicacao: 1, estresse: -3 } }) },
     { t: 'Comprar, só por curiosidade', r: () => ({ t: 'A resposta da questão 3 é "banana". A prova é de matemática.', d: { grana: -20, estresse: 4 } }) }] },
   // Família
@@ -177,10 +204,12 @@ export const EVENTOS: Evento[] = [
     { t: 'Chorar um pouquinho', r: () => ({ t: 'Ela também. Depois mostrou a rua inteira pela câmera.', d: { estresse: -14 } }) }] },
 ];
 
-export const PAPOS: Record<'davi' | 'caio' | 'regina' | 'marli' | 'wes' | 'ivone' | 'nanda' | 'colega' | 'chefe' | 'turma' | 'mae' | 'pai', string[]> = {
+export const PAPOS: Record<'davi' | 'caio' | 'regina' | 'marli' | 'wes' | 'ivone' | 'nanda' | 'colega' | 'chefe' | 'turma' | 'turing' | 'calouros' | 'mae' | 'pai', string[]> = {
   marli: ['Já tentou desligar e ligar? Eu falo isso até para o meu marido.', 'Chamado bom é chamado fechado. Chamado ótimo é aquele que ninguém abriu.', 'Um dia eu me aposento e jogo aquela impressora da ponte.', 'Suporte é metade cabo, metade psicologia.'],
   wes: ['Eu sei crimpar cabo de olho fechado. Aprendi do pior jeito, faltou luz.', 'O rack está quentinho no inverno. Não conta para ninguém que eu almoço ali.', 'Achei um mouse de bolinha no depósito. Fiz um altar.', 'Todo cabo solto tem uma história. E quase todas acabam em choro.'],
   ivone: ['Pergunta boba é a que fica na cabeça e não sai pela boca.', 'Vocês digitam rápido demais e leem devagar demais.', 'Eu também já fiz trabalho de véspera. Dava para ver.', 'Matemática é igual a código: mostra onde você parou de entender.'],
+  turing: ['Uma pergunta boa vale mais que a resposta. Mas na prova eu quero a resposta.', 'O projetor quebrou em março. O quadro nunca me deixou na mão.', 'Eu também entrei aqui pela fila do bandejão. Fiquei trinta anos.', 'Recursão se entende assim: primeiro, entenda recursão.'],
+  calouros: ['Você entendeu a aula? Eu copiei tudo e não entendi nada. Já é metade.', 'Dizem que hoje tem frango no bandejão. Dizem.', 'Peguei o circular errado e conheci o campus inteiro.', 'Meu grupo de estudos tem nove pessoas e uma calculadora.'],
   nanda: ['Meu caderno tem um sistema de cores. Eu sou a única que entende.', 'Se a cantina aceitasse Pix, eu já estava falida.', 'Um dia a gente vai rir disso. Hoje não, hoje tem prova.', 'Me ensina a fazer um site? Quero um só para os meus gatos.'],
   colega: ['Nossa daily virou weekly. A weekly virou e-mail. Ninguém lê o e-mail.', 'Este código é legado. Do ano passado.', 'Tem bolo na copa. Corre.'],
   chefe: ['Seu trabalho aparece, viu? Continua assim.', 'Quero menos reunião e mais entrega. Vou marcar uma reunião sobre isso.'],

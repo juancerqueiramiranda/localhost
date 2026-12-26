@@ -1,5 +1,6 @@
 // O dia a dia: o que dá para fazer em cada canto da casa, da escola, do trabalho e da rua.
-import { visto } from './farda';
+import { faculdade, visto } from './farda';
+import { uniExtra } from './uni';
 import { PESSOAS, quem } from './data';
 import * as R from './state';
 import { criadas } from './amor';
@@ -11,11 +12,11 @@ import { jogoChamado, jogoPecas } from './minis';
 import { som } from './audio';
 
 const um = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)], limita = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
-interface Op { t: string; sub?: string; h?: number; /** Uma vez por dia. */ dia?: string; preco?: number; cansa?: number; dis?: string; d?: Delta; r?: string | string[]; faz?: () => Promise<void> | void }
+export interface Op { t: string; sub?: string; h?: number; /** Uma vez por dia. */ dia?: string; preco?: number; cansa?: number; dis?: string; d?: Delta; r?: string | string[]; faz?: () => Promise<void> | void }
 /** Conta treinos de um atributo. A cada seis, ele sobe um ponto, até 8. */
 export function treina(s: State, a: Attr, n = 1): Delta { const k = 'treino_' + a, v = (s.flags[k] || 0) + n; s.flags[k] = v % 6; return v >= 6 && s.attr[a] < 8 ? { [a]: 1 } : {}; }
 const tempo = (h: number) => (h >= 1 ? `${String(h).replace('.', ',')}h` : `${Math.round(h * 60)} min`);
-async function menu(s: State, titulo: string, texto: string, ops: (Op | false | null | undefined | '')[]): Promise<number> {
+export async function menu(s: State, titulo: string, texto: string, ops: (Op | false | null | undefined | '')[]): Promise<number> {
   const l = ops.filter((o): o is Op => !!o), feito = (o: Op) => !!o.dia && s.hoje.papo.includes('x_' + o.dia), sem = (o: Op) => (o.cansa || 0) > 0 && s.energia < o.cansa!;
   const i = await fala(titulo, texto, l.map((o): Escolha => ({ t: o.t, dis: !!o.dis || feito(o) || (o.preco || 0) > Math.max(0, s.grana) || sem(o), sub: o.dis || (feito(o) ? 'Por hoje, já foi' : sem(o) ? 'Falta energia' : [o.preco ? R.reais(o.preco) : '', o.h ? tempo(o.h) : '', o.sub].filter(Boolean).join('. ')) })), null, true); if (i < 0) return -1;
   const o = l[i]; if (o.dia) s.hoje.papo.push('x_' + o.dia); s.h += o.h || 0; const d = { ...o.d, ...(o.preco ? { grana: -o.preco } : {}) }; if (Object.keys(d).length) chips(R.aplica(s, d)); if (o.d || o.r) som('certo'); hud(s); if (o.r) await aviso(titulo, typeof o.r === 'string' ? o.r : um(o.r), visto(s)); await o.faz?.(); return i;
@@ -63,6 +64,7 @@ export async function extra(s: State, id: string, A: Acoes): Promise<boolean> {
     case 'estoque': return n('Estoque de peças', 'Tem de tudo, menos o que você procura.', [{ t: 'Montar uma máquina de reserva', h: 1.5, dia: 'estoque', cansa: 10, faz: async () => { const k = await jogoPecas(s); chips(R.aplica(s, { desempenho: k * 2, exp: 8 + k * 6, energia: -6 })); await aviso('Estoque de peças', nota(k, ['Sobrou um parafuso. E a placa-mãe.', 'Liga, se ninguém encostar.', 'Ligou! Fez um barulho, mas ligou.', 'Ficou melhor que a máquina do chefe. Shhh.']), visto(s)); } }]);
     case 'hora': return n(dev ? 'Sua mesa' : 'Sua bancada', 'Tudo entregue por hoje. O prédio começa a esvaziar.', [{ t: 'Fazer hora extra', sub: 'Dinheiro na hora', h: 2, dia: 'hora', cansa: 16, dis: R.anos(s) < 18 ? 'Só com 18 anos. É lei' : s.h > 21 ? 'Já fecharam o prédio' : '', d: { grana: Math.round(40 + R.salario(s) / 90), energia: -12, estresse: 9, desempenho: 2, exp: 14 }, r: 'Só você, o zumbido do ar e um pão de queijo de procedência duvidosa.' }, { t: 'Ajudar quem está enrolado', h: 1, dia: 'ajuda', cansa: 10, d: { desempenho: 3, energia: -6, estresse: -3, exp: 16, ...(s.emprego?.empresa === R.NUVEMZINHA ? { davi: 1 } : {}) }, r: 'Era um ponto e vírgula. Era sempre um ponto e vírgula.' }, { t: 'Adiantar o meu projeto', h: 1, dia: 'escondido', cansa: 8, dis: s.dev ? '' : 'Você não tem projeto em andamento', d: { projeto: 5, desempenho: -1, energia: -5, exp: 8 }, r: 'Você minimizou a janela sete vezes. Mesmo assim, andou.' }]);
   } }
+  if (s.local === 'escola' && faculdade(s)) return uniExtra(s, id);
   if (s.local === 'escola') { const manha = s.h < 12.5 && s.matriculas.some(m => m.id === 'medio'), recreio = manha && s.hoje.aulas.includes('medio') && s.h >= R.RECREIO && s.h < 11; switch (id) {
     case 'quadra': return n('Quadra', recreio || !manha ? 'Falta um para completar o time. Sempre falta um.' : 'Vazia. Dá até eco.', [{ t: 'Jogar futsal', h: .5, dia: 'futsal', cansa: 8, faz: async () => { const k = await jogoFlow(s, ['Drible', 'Passe', 'Chute'], 4, { t: 'Futsal', f: ['Gol contra. Muito bonito, aliás.', 'Você correu bastante. Já é alguma coisa.', 'Um gol e uma assistência!', 'Três gols. Pediram música.'] }); chips(R.aplica(s, { energia: -7, estresse: -8 - k * 2, exp: 6 + k * 4 })); } }, { t: 'Arremessar na cesta', h: .25, dia: 'cesta', d: { estresse: -4, energia: -2 }, r: ['Nenhuma entrou, mas o barulho no aro é ótimo.', 'De costas! Ninguém viu. Ninguém nunca vê.'] }]);
     case 'mural': { const c = s.flags.clube || 0; return n('Mural de avisos', c ? `Você faz parte do ${CLUBES[c - 1].nome}. Os encontros são à tarde, depois da aula.` : 'Quatro clubes procuram gente. Um gato procura dono. O dono parece que não procura o gato.', [...CLUBES.map((k, i): Op => ({ t: (c === i + 1 ? 'Sair do ' : 'Entrar no ') + k.nome, sub: k.sub, faz: async () => { s.flags.clube = c === i + 1 ? 0 : i + 1; if (s.flags.clube) await aviso(k.nome, k.oi, visto(s)); } })), ...(c ? [clube(s, c)] : [])]); }

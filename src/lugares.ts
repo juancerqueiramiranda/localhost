@@ -1,4 +1,5 @@
 // Cenários: cômodos, rua, abertura e ícones do celular. 32px por bloco do mapa.
+import { portico } from './campus';
 import type { State } from './state';
 import { bicho, carro, melancia, moveis } from './coisas';
 import { pessoa } from './gente';
@@ -72,11 +73,11 @@ export function letreiro(x: CanvasRenderingContext2D, t: string, a: number, b: n
   const d = y.getImageData(0, 0, 420, 40); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 100 ? 255 : 0; y.putImageData(d, 0, 0); x.drawImage(k, a, b);
 }
 const VITRINE = [{ tronco: 'puffer', cabeca: 'bone', pes: 'canoalto' }, { tronco: 'vestidoazul', pescoco: 'cordao', pes: 'salto' }, { tronco: 'couro', fone: 'concha', pernas: 'rasgada' }];
-export const PAISES: Record<string, { nome: string; cidade: string; neve: boolean; padaria: string; info: string; auto: string; escola: string }> = {
-  br: { nome: 'Brasil', cidade: 'Brasil', neve: false, padaria: 'Padaria Osmar', info: 'Info da Esquina', auto: 'Auto Zé', escola: 'Instituto Ada' },
-  pt: { nome: 'Portugal', cidade: 'Lisboa', neve: false, padaria: 'Pastéis do Tó', info: 'Bué de Bytes', auto: 'Auto Manel', escola: 'Instituto Ada' },
-  ca: { nome: 'Canadá', cidade: 'Toronto', neve: true, padaria: 'Tim Rosquinhas', info: 'Maple Bytes', auto: 'Moose Motors', escola: 'Ada College' },
-  de: { nome: 'Alemanha', cidade: 'Berlim', neve: true, padaria: 'Brot & Bug', info: 'Kabel Haus', auto: 'Auto Fritz', escola: 'Ada Schule' },
+export const PAISES: Record<string, { nome: string; cidade: string; neve: boolean; padaria: string; info: string; auto: string; escola: string; sigla: string; facul: string }> = {
+  br: { nome: 'Brasil', cidade: 'Brasil', neve: false, padaria: 'Padaria Osmar', info: 'Info da Esquina', auto: 'Auto Zé', escola: 'Instituto Ada', sigla: 'UFLH', facul: 'Universidade Federal de Localhost' },
+  pt: { nome: 'Portugal', cidade: 'Lisboa', neve: false, padaria: 'Pastéis do Tó', info: 'Bué de Bytes', auto: 'Auto Manel', escola: 'Instituto Ada', sigla: 'ULH', facul: 'Universidade de Localhost' },
+  ca: { nome: 'Canadá', cidade: 'Toronto', neve: true, padaria: 'Tim Rosquinhas', info: 'Maple Bytes', auto: 'Moose Motors', escola: 'Ada College', sigla: 'LHU', facul: 'Localhost University' },
+  de: { nome: 'Alemanha', cidade: 'Berlim', neve: true, padaria: 'Brot & Bug', info: 'Kabel Haus', auto: 'Auto Fritz', escola: 'Ada Schule', sigla: 'ULH', facul: 'Universität Localhost' },
 };
 /** Parede de tijolo, reboco ou vidro para as fachadas. */
 const parede = (p: Px, c: string, x: number, y: number, w: number, h: number, tij = false) => { p.f(c, f => f.r(x, y, w, h), { plano: true, tex: (X, Y) => (tij ? (Y % 6 === 5 || (X + (Math.floor(Y / 6) % 2) * 6) % 12 === 11 ? -1 : ruido(Math.floor((X + (Math.floor(Y / 6) % 2) * 6) / 12), Math.floor(Y / 6)) > .82 ? 1 : 0) : ruido(X >> 2, Y >> 1) > .96 ? -1 : 0) }); p.g(cla(c, .3), x, y, 1, h); for (let i = 0; i < 10; i++) p.g('#2b1b40', x + w - 1 - i, y, 1, h, .24 - i * .02); };
@@ -126,15 +127,15 @@ function cenario(s: State, blocos: number, faixas: number[], bueiros: number[]) 
   for (let i = 0; i < W / 4.4; i++) { const x = Math.floor(ruido(i, 21) * (W - 8)), y = 328 + Math.floor(ruido(i, 22) * (H - 334)); if (trilha(x, y) || trilha(x + 6, y)) continue; const c = nv ? '#a9c0b4' : '#4a8f45'; p.g(c, x, y, 1, 3); p.g(c, x + 2, y - 1, 1, 4); p.g(cla(c, .3), x + 4, y, 1, 3); if (i % 9 === 0 && !nv) { const f = ['#fff3dc', '#e5483f', '#f4b942', '#d8578a'][i % 4]; p.g(f, x + 1, y - 4, 3, 1); p.g(f, x + 2, y - 5, 1, 3); p.g('#f4b942', x + 2, y - 4); } }
   return p;
 }
-/** Rua: prédios, calçada de pedra portuguesa, asfalto e praça. 58x15 blocos. */
-export const LRUA = 58;
+/** Rua: prédios, calçada de pedra portuguesa, asfalto e praça. 72x15 blocos. */
+export const LRUA = 72;
 export function rua(s: State) {
   const pais = PAISES[s.pais || 'br'], noite = HORA(s.h) === 'noite', nv = pais.neve;
   return guarda('r' + [s.casa, HORA(s.h), s.pais].join('|'), () => {
-    const p = cenario(s, LRUA, [520, 1690], [330, 900, 1430]);
+    const p = cenario(s, LRUA, [520, 1690, 2110], [330, 900, 1430]);
     const c = p.tela(), x = c.getContext('2d')!; x.drawImage(moradia(s.casa, noite), -2, 0);
-    x.drawImage(comercio(184, '#f4d9a8', '#e5483f', pais.padaria, 0, noite), 266, 18); x.drawImage(comercio(212, '#8fb7d8', '#2f6fb0', pais.info, 1, noite), 486, 18); x.drawImage(comercio(236, '#e9e4d8', '#2f9e8f', pais.auto, 2, noite), 746, 18); x.drawImage(comercio(208, '#4a4266', '#c23a6d', 'Drip.js', 3, noite), 1034, 18); x.drawImage(melon(noite), 1290, 18); x.drawImage(instituto(noite, pais.escola), 1530, 0);
-    if (nv) { x.fillStyle = '#ffffff'; for (const [a, b, l] of [[266, 17, 194], [486, 17, 222], [746, 17, 246], [1034, 17, 218], [1290, 17, 200], [1530, 32, 300]]) for (let i = 0; i < l; i++) x.fillRect(a + i, b, 1, 4 + Math.round(ruido(i >> 2, a) * 4)); }
+    x.drawImage(comercio(184, '#f4d9a8', '#e5483f', pais.padaria, 0, noite), 266, 18); x.drawImage(comercio(212, '#8fb7d8', '#2f6fb0', pais.info, 1, noite), 486, 18); x.drawImage(comercio(236, '#e9e4d8', '#2f9e8f', pais.auto, 2, noite), 746, 18); x.drawImage(comercio(208, '#4a4266', '#c23a6d', 'Drip.js', 3, noite), 1034, 18); x.drawImage(melon(noite), 1290, 18); x.drawImage(instituto(noite, pais.escola), 1530, 0); x.drawImage(portico(noite, pais.sigla), 1880, 2);
+    if (nv) { x.fillStyle = '#ffffff'; for (const [a, b, l] of [[266, 17, 194], [486, 17, 222], [746, 17, 246], [1034, 17, 218], [1290, 17, 200], [1530, 32, 300], [2006, 14, 126]]) for (let i = 0; i < l; i++) x.fillRect(a + i, b, 1, 4 + Math.round(ruido(i >> 2, a) * 4)); }
     return c;
   });
 }
