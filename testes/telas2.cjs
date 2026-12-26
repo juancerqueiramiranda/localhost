@@ -1,5 +1,5 @@
 require('./base.cjs')(process.argv[2]==='cel').then(async({b,p,T,foto,livre,ir,set})=>{const k=process.argv[2]==='cel'?'c_':'d_';
-await p.click('text=Nova vida');for(let i=2;i<=5;i++)await p.click('text=Próximo');await p.click('text=Criar essa pessoa');await p.click('text=Começar a vida');await livre();
+await p.click('text=Nova vida');for(let i=2;i<=5;i++)await p.click('text=Próximo');await p.click('text=Criar alguém');await p.click('text=Começar a vida');await livre();
 const mini=async(n,rod,tr)=>{await p.evaluate(([rod,tr])=>{const s=jogo.estado;s.local='escritorio';s.emprego={empresa:tr==='ti'?'RedeBoa Suporte':'Nuvemzinha',cargo:tr==='ti'?'ti1':'jr',remoto:false,desde:1};s.h=9;s.hoje.tickets=0;s.energia=90;s.flags.rodada=rod;s.flags.evDia=s.dia;jogo.recarregar()},[rod,tr]);await ir('mesa');await p.click('text=Com atenção');await T(200);await foto(k+n);await p.evaluate(()=>{window.__pulo+=200000});await T(200);await livre()};
 await mini('chamado',0,'ti');await mini('cabos',1,'ti');await mini('phishing',2,'ti');await mini('pecas',3,'ti');await mini('imprime',2,'dev');
 await set(()=>{const s=jogo.estado;s.local='casa';s.console=3;s.jogos=['boleto','cobra','bugs','blocos','thunder'];s.h=14;s.seguidores=4000;s.grana=9000;s.nivel=6;jogo.recarregar()});

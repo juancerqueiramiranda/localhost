@@ -5,7 +5,7 @@ import { pessoa } from './gente';
 import { doCentro, FIRMAS, hash, type Firma } from './empregos';
 import { canvas, cla, esc, folhas, madeira, mix, Px, rgb, ruido, sprite, TINTA } from './px';
 
-export interface Tema { piso: string; parede: string; rodape: string; jeito: 'taco' | 'ripa' | 'azulejo' | 'carpete'; papel?: 'liso' | 'listra' | 'flor' | 'tijolo'; cortina?: string }
+export interface Tema { piso: string; parede: string; rodape: string; jeito: 'taco' | 'ripa' | 'azulejo' | 'carpete'; papel?: 'liso' | 'listra' | 'flor' | 'tijolo' | 'ladrilho'; cortina?: string }
 export const TEMASCASA: Record<number, Tema> = {
   [-1]: { piso: '#a8683c', parede: '#9dbb9a', rodape: '#f3ead8', jeito: 'ripa', papel: 'flor', cortina: '#e88a3c' },
   0: { piso: '#bf7a45', parede: '#e6a184', rodape: '#8a4b2c', jeito: 'taco', cortina: '#d8433b' }, 1: { piso: '#c98d57', parede: '#7fbcb0', rodape: '#f3ead8', jeito: 'ripa', papel: 'listra', cortina: '#f4b942' },
@@ -15,12 +15,12 @@ export const ESCRITORIO: Tema = { piso: '#4f8f92', parede: '#f0dcb8', rodape: '#
 export const SUPORTE: Tema = { piso: '#7d8794', parede: '#b9c4c9', rodape: '#4b5a6b', jeito: 'azulejo' };
 export const SALA: Tema = { piso: '#c98d57', parede: '#e9e3c4', rodape: '#5a8f6a', jeito: 'ripa' };
 const cache = new Map<string, HTMLCanvasElement>();
-const guarda = (k: string, f: () => HTMLCanvasElement) => { let c = cache.get(k); if (!c) { if (cache.size > 24) cache.clear(); c = f(); cache.set(k, c); } return c; };
-const HORA = (h: number) => (h >= 18.5 || h < 6 ? 'noite' : h >= 16.5 ? 'tarde' : 'dia');
+export const guarda = (k: string, f: () => HTMLCanvasElement) => { let c = cache.get(k); if (!c) { if (cache.size > 60) cache.clear(); c = f(); cache.set(k, c); } return c; };
+export const HORA = (h: number) => (h >= 18.5 || h < 6 ? 'noite' : h >= 16.5 ? 'tarde' : 'dia');
 const CEU = { noite: ['#141b45', '#23305e', '#3d4a86'], tarde: ['#e0745f', '#f2a06b', '#fbd08a'], dia: ['#63b7dc', '#8fd3e8', '#cdeef2'] };
 /** Céu em faixas com transição pontilhada. */
-function ceu(p: Px, x: number, y: number, w: number, h: number, hr: number) { const F = CEU[HORA(hr)].map(rgb); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const t = j / h * 2.2, k = Math.min(2, Math.floor(t)), f = t - k, a = Math.min(2, k + ((((x + i) % 2) * 2 + ((y + j) % 2)) / 4 + .12 < f ? 1 : 0)); p.set((y + j) * p.w + x + i, F[a]); } }
-const predinhos = (p: Px, x: number, y: number, w: number, base: number, hr: number, s: number) => { const n = HORA(hr) === 'noite', c = n ? '#1b2350' : HORA(hr) === 'tarde' ? '#b06a78' : '#7fa9c2'; for (let i = 0, a = 0; a < w; i++) { const l = 9 + Math.floor(ruido(i, s) * 9), h = 10 + Math.floor(ruido(i, s, 3) * 20), L = Math.min(l, w - a); p.g(i % 2 ? c : esc(c, .14), x + a, base - h, L, h); for (let j = 3; j < h - 2; j += 4) for (let k = 2; k < L - 2; k += 3) if (ruido(i * 9 + k, j, s) > .5) p.g(n ? '#f4d35e' : cla(c, .35), x + a + k, base - h + j, 1, 2); a += l; } void y; };
+export function ceu(p: Px, x: number, y: number, w: number, h: number, hr: number) { const F = CEU[HORA(hr)].map(rgb); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const t = j / h * 2.2, k = Math.min(2, Math.floor(t)), f = t - k, a = Math.min(2, k + ((((x + i) % 2) * 2 + ((y + j) % 2)) / 4 + .12 < f ? 1 : 0)); p.set((y + j) * p.w + x + i, F[a]); } }
+export const predinhos = (p: Px, x: number, y: number, w: number, base: number, hr: number, s: number) => { const n = HORA(hr) === 'noite', c = n ? '#1b2350' : HORA(hr) === 'tarde' ? '#b06a78' : '#7fa9c2'; for (let i = 0, a = 0; a < w; i++) { const l = 9 + Math.floor(ruido(i, s) * 9), h = 10 + Math.floor(ruido(i, s, 3) * 20), L = Math.min(l, w - a); p.g(i % 2 ? c : esc(c, .14), x + a, base - h, L, h); for (let j = 3; j < h - 2; j += 4) for (let k = 2; k < L - 2; k += 3) if (ruido(i * 9 + k, j, s) > .5) p.g(n ? '#f4d35e' : cla(c, .35), x + a + k, base - h + j, 1, 2); a += l; } void y; };
 
 /** Quadros e enfeites de parede. */
 const ENFEITES: Record<string, (p: Px, x: number, y: number) => void> = {
@@ -40,7 +40,7 @@ export function comodo(W: number, H: number, t: Tema, janelas: [number, number][
     const w = W * 32, p = new Px(w, H * 32), pw = 96, C = t.parede, R3 = [esc(C, .22), esc(C, .1), C, cla(C, .1), cla(C, .22)].map(rgb), rod = 62;
     for (let y = 0; y < pw; y++) for (let x = 0; x < w; x++) {
       let k = 2; if (y < 7) k = 0; else if (y < 10) k = 1;
-      if (y >= rod) { k = y < rod + 30 ? 1 : 2; if (x % 16 === 0) k = 0; if (x % 16 === 1) k = 2; } else if (t.papel === 'listra') k += x % 24 < 12 ? 1 : 0; else if (t.papel === 'tijolo') { const l = Math.floor(y / 6), a = (x + (l % 2) * 8) % 16; if (y % 6 === 5 || a === 15) k = Math.min(k, 1); else if (ruido(Math.floor((x + (l % 2) * 8) / 16), l, 4) > .8) k++; } else if (t.papel === 'flor') { const a = (x + (Math.floor(y / 16) % 2) * 12) % 24, b = y % 16; if ((a - 6) ** 2 + (b - 7) ** 2 < 5) k = 4; else if ((a - 6) ** 2 + (b - 7) ** 2 < 13 && (a + b) % 2) k = 3; } else if (ruido(x >> 1, y >> 1) > .97) k = 3;
+      if (y >= rod) { k = y < rod + 30 ? 1 : 2; if (x % 16 === 0) k = 0; if (x % 16 === 1) k = 2; } else if (t.papel === 'listra') k += x % 24 < 12 ? 1 : 0; else if (t.papel === 'tijolo') { const l = Math.floor(y / 6), a = (x + (l % 2) * 8) % 16; if (y % 6 === 5 || a === 15) k = Math.min(k, 1); else if (ruido(Math.floor((x + (l % 2) * 8) / 16), l, 4) > .8) k++; } else if (t.papel === 'ladrilho') { const X = x % 12, Y = y % 12; k = X === 11 || Y === 11 ? 1 : X === 0 || Y === 0 ? 4 : ruido(Math.floor(x / 12), Math.floor(y / 12), 6) > .86 ? 3 : 2; } else if (t.papel === 'flor') { const a = (x + (Math.floor(y / 16) % 2) * 12) % 24, b = y % 16; if ((a - 6) ** 2 + (b - 7) ** 2 < 5) k = 4; else if ((a - 6) ** 2 + (b - 7) ** 2 < 13 && (a + b) % 2) k = 3; } else if (ruido(x >> 1, y >> 1) > .97) k = 3;
       p.set(y * w + x, R3[k]);
     }
     p.cx(t.rodape, 0, rod - 3, w, 4); p.cx(t.rodape, 0, 87, w, 9); p.g(cla(t.rodape, .3), 0, 6, w, 1);
@@ -198,6 +198,8 @@ export function capa(w: number, h: number, t: number) {
 }
 /** Ícones do celular. */
 const icones: Record<string, (p: Px) => void> = {
+  zap: p => { p.f('#fff3dc', f => f.c(3, 4, 26, 19, 6).g([7, 20, 16, 21, 6, 29])); for (const x of [10, 16, 22]) p.f('#2f9e8f', f => f.e(x, 13.4, 2.2, 2.2), { sombra: 0 }); },
+  tuto: p => { p.f('#fff3dc', f => f.c(2, 6, 28, 20, 4)); p.f('#e5483f', f => f.g([12, 10, 23, 16, 12, 22])); p.g('#f4b942', 5, 23, 14, 1); },
   social: p => { p.f('#fff3dc', f => f.c(3, 4, 26, 18, 4).g([8, 20, 16, 20, 8, 28])); p.f('#e5483f', f => f.e(12.4, 11, 3.6, 3.6).e(19.4, 11, 3.6, 3.6).g([9, 12, 23, 12, 16, 20])); },
   loja: p => { p.f('#fff3dc', f => f.g([5, 10, 27, 10, 29, 29, 3, 29])); p.f(TINTA, f => f.e(16, 10, 6, 7).e(16, 10, 4, 5, 0).r(0, 11, 32, 20, 0), { plano: true }); p.f('#f4b942', f => f.r(4, 19, 24, 5)); },
   garagem: p => { p.f('#e5483f', f => f.g([7, 14, 11, 6, 21, 6, 25, 14])); p.f('#8fd0e4', f => f.g([10, 13, 12, 8, 20, 8, 22, 13]), { sombra: 0 }); p.f('#e5483f', f => f.c(3, 13, 26, 11, 2)); p.f('#f7e08a', f => f.e(7, 18, 2.4, 2.4).e(25, 18, 2.4, 2.4)); p.g(TINTA, 11, 18, 10, 2); p.f(TINTA, f => f.r(5, 23, 5, 5).r(22, 23, 5, 5)); },

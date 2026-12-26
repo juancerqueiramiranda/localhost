@@ -82,13 +82,13 @@ export function jogoOrdem(s: State): Promise<number> {
     c.append(el('p', {}, el('b', {}, 'Objetivo: '), o.obj), el('div.barra.tempo', {}, t), A, B, dica, roda); d(); const parar = relogio(tempo(s, 44), t, () => acaba(0));
   }, false) as Promise<number>;
 }
-export function jogoFlow(s: State, passos = ['Pensar', 'Escrever', 'Testar'], extra = 0): Promise<number> {
-  return painel(extra < 0 ? 'Publicar' : 'Entre no flow', (c, fim) => {
+export function jogoFlow(s: State, passos = ['Pensar', 'Escrever', 'Testar'], extra = 0, tema?: { t: string; f: string[] }): Promise<number> {
+  return painel(tema?.t || (extra < 0 ? 'Publicar' : 'Entre no flow'), (c, fim) => {
     const larg = 15 + s.attr.foco * 1.3 + s.setup.mouse * 3 + extra - (s.energia < 30 ? 5 : 0); let i = 0, acertos = 0, pos = 0, vivo = true, ini = 0;
     const alvo = el('div.alvo'), mar = el('div.marca'), trilho = el('div.trilho', {}, alvo, mar), et = el('ol.etapas', {}, ...passos.map(p => el('li', {}, p))); let z = 0;
     const nova = () => { z = 8 + Math.random() * (84 - larg); alvo.style.left = z + '%'; alvo.style.width = larg + '%'; ini = performance.now(); et.children[i].className = 'ja'; };
     const f = () => { if (!vivo) return; const v = 1500 - i * 260, q = ((performance.now() - ini) % v) / v; pos = (q < .5 ? q * 2 : 2 - q * 2) * 100; mar.style.left = pos + '%'; requestAnimationFrame(f); };
-    const bate = () => { if (!vivo) return; const ok = pos >= z - 1 && pos <= z + larg + 1; if (ok) acertos++; som(ok ? 'certo' : 'errado'); et.children[i].className = ok ? 'ok' : 'nao'; if (++i >= 3) { vivo = false; removeEventListener('keydown', k); b.remove(); resultado(c, acertos, ['O pensamento fugiu pela janela.', 'Saiu, mas aos trancos.', 'Boa sessão. Quase sem distração.', 'Você nem viu o tempo passar.'][acertos], fim); } else nova(); };
+    const bate = () => { if (!vivo) return; const ok = pos >= z - 1 && pos <= z + larg + 1; if (ok) acertos++; som(ok ? 'certo' : 'errado'); et.children[i].className = ok ? 'ok' : 'nao'; if (++i >= 3) { vivo = false; removeEventListener('keydown', k); b.remove(); resultado(c, acertos, (tema?.f || ['O pensamento fugiu pela janela.', 'Saiu, mas aos trancos.', 'Boa sessão. Quase sem distração.', 'Você nem viu o tempo passar.'])[acertos], fim); } else nova(); };
     const k = (e: KeyboardEvent) => { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); bate(); } }; addEventListener('keydown', k);
     const b = el('button.forte.bater', { type: 'button' }, 'Agora!') as HTMLButtonElement; b.addEventListener('pointerdown', e => { e.preventDefault(); bate(); });
     c.append(el('p', {}, 'Pare o marcador dentro da faixa, três vezes. Toque no botão ou aperte espaço.'), et, trilho, b); nova(); f();

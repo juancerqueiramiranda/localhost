@@ -1,6 +1,6 @@
 // O celular: rede social, loja, garagem, imóveis, contatos, projetos, banco, perfil e metas.
 import { aparelho, carro, icone, retrato } from './art';
-import { COMENT, ENCONTROS, FEED, NOMES_FILHOS, PAPOS, POSTS, quem } from './data';
+import { COMENT, FEED, NOMES_FILHOS, PAPOS, POSTS, quem } from './data';
 import * as R from './state';
 import { ITENS, nomeFama } from './estilo';
 import { EFEITOS, carreiraDe, rendaPar } from './amor';
@@ -9,6 +9,8 @@ import { tratar, attrLinha, aviso, barra, botao, chips, el, fala, painel } from 
 import { guarda } from './guarda';
 import { cartao as cartaoConta, ondeApaga } from './conta';
 import { contatos } from './contatos';
+import { falai, naoLidas } from './falai';
+import { telaYoututo } from './yoututo';
 import { linkedout, vagou } from './entrevista';
 import { opcoesVisual } from './visual';
 import { alternar, estaMudo, som } from './audio';
@@ -20,14 +22,14 @@ export const afeto = (s: State, p: Pid, v: number) => { s.afeto[p] = Math.max(0,
 export const vagas = (s: State) => R.casaDe(s.casa).pessoas - 1 - (s.fase === 'juntos' || s.fase === 'casados' ? 1 : 0) - s.filhos.length - (s.bebe ? 1 : 0);
 
 const APPS: [string, string, (s: State, c: HTMLElement, pos: Pos, re: () => void, fim: () => void) => void][] = [
-  ['social', 'Commitei', social], ['projetos', 'Projetos', projetos], ['vagas', 'Vagou', vagou], ['rede', 'LinkedOut', linkedout], ['estudos', 'Estudos', estudos], ['loja', 'Loja', (s, c, p, re) => loja(s, c, p, re)], ['garagem', 'Garagem', garagem], ['casas', 'Imóveis', casas],
+  ['zap', 'Falaí', falai], ['tuto', 'YouTuto', telaYoututo], ['social', 'Commitei', social], ['projetos', 'Projetos', projetos], ['vagas', 'Vagou', vagou], ['rede', 'LinkedOut', linkedout], ['estudos', 'Estudos', estudos], ['loja', 'Loja', (s, c, p, re) => loja(s, c, p, re)], ['garagem', 'Garagem', garagem], ['casas', 'Imóveis', casas],
   ['estilo', 'Estilo', (s, c, p, re) => guarda(s, c, re)], ['amor', 'Contatos', contatos], ['banco', 'Banco', banco], ['perfil', 'Perfil', perfil], ['metas', 'Metas', metas], ['ajustes', 'Ajustes', ajustes],
 ];
 export function celular(s: State, pos: Pos, abrir = '') {
   return painel('Celular', (c, fim) => {
     const tela = (id: string) => {
       c.replaceChildren(); c.scrollTop = 0; const a = APPS.find(a => a[0] === id);
-      if (!a) { c.append(el('div.apps', {}, ...APPS.map(([k, nome]) => { const b = botao('', () => tela(k), 'app a-' + k); b.append(icone(k), el('span', {}, nome)); return b; }))); return; }
+      if (!a) { c.append(el('div.apps', {}, ...APPS.map(([k, nome]) => { const b = botao('', () => tela(k), 'app a-' + k); b.append(icone(k), el('span', {}, nome)); const nl = k === 'zap' ? naoLidas(s) : 0; if (nl) b.append(el('i.selon', {}, String(nl))); return b; }))); return; }
       c.append(el('div.topo', {}, botao('Voltar', () => tela(''), 'volta'), el('h3', {}, a[1]))); const m = el('div.app-corpo'); c.append(m); a[2](s, m, pos, () => { const y = c.scrollTop; pos.atualiza(); tela(id); c.scrollTop = y; }, () => fim());
     }; tela(abrir);
   }, true, 'celular');
@@ -44,6 +46,7 @@ export function projetos(s: State, c: HTMLElement) {
   if (s.dev) { const T = R.TIPOS[s.dev.tipo]; c.append(el('div.cartao', {}, el('h4', {}, s.dev.nome), el('p', {}, `${T.nome} de ${R.TEMAS[s.dev.tema]}, em produção no seu computador`), barra(s.dev.prog / T.alvo * 100, 'agua', 'Progresso'), el('p', {}, `${Math.floor(s.dev.prog / T.alvo * 100)}% pronto, ${s.dev.bugs} ${s.dev.bugs === 1 ? 'bug' : 'bugs'}`))); } else c.append(el('p', {}, 'Nenhum projeto em andamento. Comece um no computador de casa.'));
   if (s.produtos.length) c.append(el('p.num', {}, el('b', {}, R.reais(s.produtos.reduce((a, p) => a + R.rendaDia(p), 0))), ' por dia'));
   for (const p of [...s.produtos].reverse()) c.append(el('div.cartao', {}, el('div.linhaa', {}, el('h4', {}, p.nome), el('b.nota' + (p.nota >= 7 ? '' : '.ruim'), {}, p.nota.toFixed(1).replace('.', ','))), el('p', {}, `${R.TIPOS[p.tipo].nome} de ${R.TEMAS[p.tema]}, ${R.MONETS[p.monet].nome.toLowerCase()}`), el('p', {}, `${n(p.usuarios)} usuários, ${R.reais(R.rendaDia(p))} por dia, ${p.bugs} ${p.bugs === 1 ? 'bug' : 'bugs'}. Já rendeu ${R.reais(p.receita)}.`), el('details', {}, el('summary', {}, 'Por que essa nota?'), el('ul', {}, ...p.motivos.map(m => el('li' + (m[0] === '-' ? '.ruim' : ''), {}, m.slice(2)))))));
+  if (s.antigos) c.append(el('p.dica', {}, `E mais ${s.antigos.n} ${s.antigos.n === 1 ? 'projeto antigo que saiu' : 'projetos antigos que saíram'} do ar. No tempo deles, renderam ${R.reais(s.antigos.receita)}.`));
 }
 const foto = (c: HTMLCanvasElement | null) => (c ? el('div.vitrina', {}, c) : null);
 export function loja(s: State, c: HTMLElement, pos: Pos, re: () => void) {
@@ -91,8 +94,8 @@ function perfil(s: State, c: HTMLElement, pos: Pos, re: () => void) {
   if (s.emprego) c.append(el('p', {}, 'Desempenho no trabalho: ' + s.desempenho), barra(s.desempenho, 'agua', 'Desempenho'));
   c.append(el('p', {}, el('b', {}, R.ORIGENS[s.origem][0] + '. '), R.ORIGENS[s.origem][1]), el('p', {}, el('b', {}, R.DEFEITOS[s.defeito][0] + '. '), R.DEFEITOS[s.defeito][2] + '.')); arvore(s, c);
 }
-export function arvore(s: State, c: HTMLElement, estudar?: (r: R.Ramo) => void) {
-  for (const r of Object.keys(R.RAMOS) as R.Ramo[]) { const B = R.RAMOS[r], lv = R.nivel(s, r); c.append(el('div.cartao', {}, el('div.linhaa', {}, el('h4', {}, B.nome), el('small', {}, `${s.xp[r]} de 9`)), el('ul.perks', {}, ...B.perks.map(([t, d], i) => el('li' + (lv > i ? '.tem' : ''), {}, el('b', {}, t), ' ' + d + (lv > i ? '' : ` (${R.NIVEL_XP[i]} estudos)`)))), estudar && (s.xp[r] < 9 ? botao(`Estudar ${B.nome} (2h)`, () => estudar(r), 'forte') : el('p.dica', {}, 'Você já domina este ramo.')))); }
+export function arvore(s: State, c: HTMLElement) {
+  for (const r of Object.keys(R.RAMOS) as R.Ramo[]) { const B = R.RAMOS[r], lv = R.nivel(s, r); c.append(el('div.cartao', {}, el('div.linhaa', {}, el('h4', {}, B.nome), el('small', {}, `${s.xp[r]} de 9`)), el('ul.perks', {}, ...B.perks.map(([t, d], i) => el('li' + (lv > i ? '.tem' : ''), {}, el('b', {}, t), ' ' + d + (lv > i ? '' : ` (${R.NIVEL_XP[i]} aulas)`)))))); }
 }
 function metas(s: State, c: HTMLElement) { c.append(el('p', {}, `${s.metas.length} de ${R.METAS.length} metas de vida.`), el('ul.perks', {}, ...R.METAS.map(m => el('li' + (s.metas.includes(m.id) ? '.tem' : ''), {}, el('b', {}, m.t), ` +${m.xp} XP`)))); }
 function ajustes(s: State, c: HTMLElement, pos: Pos, re: () => void, fim: () => void) {

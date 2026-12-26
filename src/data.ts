@@ -1,6 +1,6 @@
 import type { Attr, Delta, State } from './state';
-import { anos, diasCasa as dc, nivel, reais, REDEBOA, trilha } from './state';
-import { CURSOSAMOR, ONDE, type Amor } from './amor';
+import { ANO, anos, diasCasa as dc, nivel, reais, REDEBOA, trilha } from './state';
+import { CURSOSAMOR, ONDE, pessoaDe, type Amor } from './amor';
 
 export interface Bug { arq: string; obj: string; linhas: string[]; bug: number; porque: string }
 export const BUGS: Bug[] = [
@@ -191,9 +191,9 @@ export const PAPOS: Record<'davi' | 'caio' | 'regina' | 'marli' | 'wes' | 'ivone
 };
 export const temAviso = (s: State) => nivel(s, 'seg') >= 1;
 
-import type { Look, Pid, Produto } from './state';
+import type { Look, Pid, PidRua, Produto } from './state';
 export interface Paquera { nome: string; prof: string; look: Look; sexo: 'f' | 'm'; quer: 'f' | 'm' | 'fm'; onde: string; gosta: string; ama: 'cinema' | 'praia' | 'jantar' | 'show'; oi: string; papos: { t: string; ops: [string, number, string][] }[]; casa: string[] }
-export const PAQUERAS: Record<Exclude<Pid, 'amor'>, Paquera> = {
+export const PAQUERAS: Record<PidRua, Paquera> = {
   lia: { nome: 'Lia', prof: 'Designer', sexo: 'f', quer: 'fm', look: { pele: 1, cabelo: 2, cor: 4, camisa: 3, oculos: true, cilios: true, corpo: 1, veste: { tronco: 'macacao', pes: 'skate' } }, onde: 'na praça, desenhando', gosta: 'Arte, detalhes e gente que repara', ama: 'cinema', oi: 'Oi! Não repara, tô desenhando os pombos. Aquele ali é o Jorge.', papos: [
     { t: 'Se você pudesse mudar uma coisa em todo aplicativo do mundo, o que seria?', ops: [['Os botões que mudam de lugar', 9, 'Finalmente alguém que entende a minha dor!'], ['Eu deixaria tudo mais rápido', 5, 'Resposta de dev. Uma boa resposta de dev.'], ['Nem reparo nisso', -2, 'Ah. Tá bom, então.']] },
     { t: 'Terminei esse desenho. O que você vê nele?', ops: [['O Jorge com cara de quem deve aluguel', 9, 'Era EXATAMENTE isso.'], ['Um pombo muito bem desenhado', 5, 'Obrigada! Ele posou bem.'], ['É uma galinha?', -1, 'O Jorge ficou ofendido.']] },
@@ -233,15 +233,9 @@ const GERAIS: Paquera['papos'] = [
 const masc = (t: string, a: Amor) => (a.sexo === 'f' ? t : t.replace(/Obrigada/g, 'Obrigado').replace(/advogada/g, 'advogado').replace(/a pessoa que cura/g, 'a pessoa que cura').replace(/Minha professora/g, 'Minha professora'));
 /** Dados de qualquer pessoa próxima, inclusive a que o jogador criou. */
 export function quem(s: State, p: Pid): Paquera {
-  if (p !== 'amor') return PAQUERAS[p]; const a = s.amor!, k = CURSOSAMOR[a.curso], menor = anos(s) < 18, car = a.carreira >= 0 ? k.carreiras[a.carreira] : null;
+  const a = pessoaDe(s, p); if (!a) return PAQUERAS[p as PidRua] || PAQUERAS.lia; const k = CURSOSAMOR[a.curso], menor = (a.idade0 ?? s.idade0) + Math.floor((s.dia - 1) / ANO) < 18, car = a.carreira >= 0 ? k.carreiras[a.carreira] : null;
   return { nome: a.nome, sexo: a.sexo, quer: 'fm', look: a.look, prof: car ? car[a.sexo] : menor ? `Quer fazer ${k.nome}` : 'Estudante de ' + k.nome, onde: ONDE[a.onde][1], gosta: `${k.nome}, sinceridade e boas histórias`, ama: AMA[a.curso] || 'cinema', oi: ONDE[a.onde][1] + ' E aqui estamos.', papos: [k.papo, ...GERAIS].map(x => ({ t: masc(x.t, a), ops: x.ops.map(([q, v, z]) => [q, v, masc(z, a)] as [string, number, string]) })), casa: (car ? car.casa : k.estudo).map(t => masc(t, a)) };
 }
-export const ENCONTROS: { id: Paquera['ama']; nome: string; preco: number; t: string }[] = [
-  { id: 'praia', nome: 'Praia no fim da tarde', preco: 60, t: 'Areia no tênis, milho na mão e nenhum sinal de internet. Perfeito.' },
-  { id: 'cinema', nome: 'Cinema', preco: 90, t: 'O filme tinha um hacker digitando muito rápido. Vocês riram na hora errada.' },
-  { id: 'jantar', nome: 'Jantar no restaurante', preco: 180, t: 'O cardápio era um QR code quebrado. Você consertou. O garçom trouxe sobremesa.' },
-  { id: 'show', nome: 'Show na praça grande', preco: 120, t: 'Vocês voltaram sem voz e com uma foto tremida que virou papel de parede.' },
-];
 export const FEED: [string, string][] = [
   ['Caio 10x', 'Acordei às 4h, corri 10 km, refatorei tudo. E você?'], ['Davi', 'alguém sabe desligar o alarme do servidor? é para um amigo'], ['Dona Cida', 'BOM DIA GRUPO'], ['Padaria do Osmar', 'Saiu fornada! Agora com site feito por gente da informática.'],
   ['dev_cansado', 'meu código funciona e eu não sei por quê, meu código não funciona e eu não sei por quê'], ['Front da Depressão', 'centralizei a div. aceito parabéns.'], ['Regina', 'Se a reunião podia ser um e-mail, o e-mail podia ser nada.'], ['banco de dados', 'SELECT * FROM paciência; 0 resultados'],

@@ -48,7 +48,7 @@ export function forca(s: State): { pts: number; linhas: [string, string, number,
     ['Formação', dip.length ? dip.map(d => CURSOS[d as CursoId]?.nome || d).join(', ') : s.matriculas.length ? 'Cursando: ' + CURSOS[s.matriculas[0].id].nome : s.diplomas.length ? 'Ensino médio completo' : 'Ainda sem diploma', Math.min(30, (s.diplomas.includes('medio') ? 6 : 0) + (s.matriculas.length ? 5 : 0) + dip.reduce((a, d) => a + (DIPLOMAS.includes(d) ? 14 : 7), 0)), 30],
     ['Projetos', bons ? `${bons} no ar com nota 5 ou mais` : 'Publique um projeto com nota 5 ou mais', Math.min(25, bons * 6), 25],
     ['Experiência', emp ? `${emp} ${emp > 1 ? 'empregos' : 'emprego'} na carteira` : 'Nenhum emprego ainda', Math.min(25, emp * 6 + Math.floor(tempo / 6)), 25],
-    ['Estudos', est ? `${est} na estante` : 'Estude na estante de casa', Math.min(20, est * 2), 20],
+    ['Estudos', est ? `${est} no YouTuto` : 'Aprenda alguma coisa no YouTuto', Math.min(20, est * 2), 20],
   ];
   return { pts: linhas.reduce((a, l) => a + l[2], 0), linhas };
 }
@@ -97,10 +97,11 @@ export function recrutador(s: State, rnd = Math.random): Vaga | null {
 }
 /** Quem conhece gente em cada empresa. */
 const CONHECE: Partial<Record<Pid, string>> = { lia: 'iFome', bia: 'Colégio Dona Cida', duda: 'Nubanco Roxinho', teo: 'Vapor Games', rafa: 'Banco Itaúba', malu: 'Mercado Livrinho', breno: 'Hospital Santa Tecla', amor: 'Órbita' };
+const ONDETRABALHA: Record<string, string> = { psicologia: 'Hospital Santa Tecla', medicina: 'Hospital Santa Tecla', enfermagem: 'Hospital Santa Tecla', direito: 'Banco Itaúba', design: 'iFome', gastronomia: 'iFome', veterinaria: 'Mercado Livrinho', educafisica: 'Colégio Dona Cida', pedagogia: 'Colégio Dona Cida', arquitetura: 'Nubanco Roxinho', computacao: 'Vapor Games', musica: 'Vapor Games' };
 export const INDICA = 40;
 export interface Ponte { id: string; nome: string; empresa: string; laco: number; min: number; look?: State['look'] }
 export function pontes(s: State): Ponte[] {
-  if ((s.pais || 'br') !== 'br') return []; const l: Ponte[] = (Object.keys(CONHECE) as Pid[]).filter(p => (p !== 'amor' || s.amor) && (p in s.afeto)).map(p => ({ id: p, nome: quem(s, p).nome, empresa: CONHECE[p]!, laco: s.afeto[p]!, min: INDICA, look: quem(s, p).look }));
+  if ((s.pais || 'br') !== 'br') return []; const l: Ponte[] = (Object.keys(CONHECE) as Pid[]).filter(p => (p !== 'amor' || s.amor) && (p in s.afeto)).map(p => ({ id: p, nome: quem(s, p).nome, empresa: CONHECE[p]!, laco: s.afeto[p]!, min: INDICA, look: quem(s, p).look })); for (const g of s.gente || []) if (g.carreira >= 0) l.push({ id: g.id!, nome: g.nome, empresa: ONDETRABALHA[g.curso] || 'iFome', laco: s.afeto[g.id!] || 0, min: INDICA, look: g.look });
   if (s.davi) l.push({ id: 'davi', nome: 'Davi', empresa: 'Nuvemzinha', laco: s.davi * 10, min: INDICA }); return l.sort((a, b) => b.laco - a.laco);
 }
 export const esperaPonte = (s: State, p: Ponte) => Math.max(0, 10 - (s.dia - (s.flags['ind_' + p.id] ?? -99)));
