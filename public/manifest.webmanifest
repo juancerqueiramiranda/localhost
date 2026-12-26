@@ -1,0 +1,2 @@
+{ "name": "localhost", "short_name": "localhost", "description": "Jogo de simulação de vida em pixel art sobre ser dev no Brasil", "lang": "pt-BR", "start_url": "./", "display": "standalone", "background_color": "#3a2546", "theme_color": "#3a2546",
+  "icons": [{ "src": "icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" }, { "src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }] }
