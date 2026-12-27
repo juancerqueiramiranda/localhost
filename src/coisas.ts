@@ -11,12 +11,24 @@ const tela = (p: Px, x: number, y: number, w: number, h: number, seed = 0) => { 
 const livros = (p: Px, x: number, y: number, w: number, n: number, seed: number) => { let a = x; for (let i = 0; i < n && a < x + w - 3; i++) { const h = 10 + Math.floor(ruido(i, seed) * 5), l = 3 + Math.floor(ruido(i, seed, 2) * 2), c = ['#e5483f', '#f4b942', '#2f9e8f', '#3d7fd1', '#fff3dc', '#d8578a', '#6a4a8c'][Math.floor(ruido(i, seed, 5) * 7)]; p.g(c, a, y - h, l, h); p.g(cla(c, .35), a, y - h, 1, h); p.g(esc(c, .3), a + l - 1, y - h, 1, h); p.g(esc(c, .4), a + 1, y - h + 3, l - 2, 1); a += l; } };
 const caneca = (p: Px, x: number, y: number, c = '#fff3dc') => { p.f(c, m => m.r(x, y, 7, 8), { raio: 2 }); p.g('#6b3f22', x + 1, y, 5, 1); p.g(c, x + 7, y + 2, 2, 1); p.g(esc(c, .2), x + 8, y + 3, 1, 3); p.g(c, x + 7, y + 5, 2, 1); p.g('#e5483f', x, y + 4, 7, 1); };
 
+/** O notebook da firma está montado e em cima da mesa (e não guardado como reserva). */
+export const noteNaMesa = (s: State) => !!s.emprego?.remoto && !!s.emprego.na && !s.emprego.ng;
+/** Cor da firma; quem preenche é src/remoto.ts. */
+export const firma = { cor: (_: State) => '#2f5fa8' };
+/** O notebook da firma, aberto: faixa e adesivo na cor dela e a etiqueta de patrimônio na base. Ocupa 29x23. */
+export const desenhaNote = (p: Px, x: number, y: number, c: string) => {
+  p.cx('#4b4654', x, y, 24, 17); p.g('#0f3340', x + 2, y + 2, 20, 12); p.g(c, x + 2, y + 2, 20, 3); p.g('#fff8ea', x + 3, y + 3, 6, 1); p.g('#fff8ea', x + 19, y + 3, 2, 1);
+  for (let i = 0; i < 3; i++) { p.g(['#7fe3c8', '#f4b942', '#9fc4ff'][i], x + 4, y + 7 + i * 2, 5 + (i * 5) % 6, 1); p.g('#fff8ea', x + 16, y + 7 + i * 2, 4, 1, .6); }
+  p.f('#8d94a3', f => f.g([x - 1, y + 17, x + 24, y + 17, x + 26, y + 22, x - 3, y + 22]), { raio: 2 }); for (let i = 0; i < 10; i++) p.g('#4b4654', x + 1 + i * 2, y + 18, 1, 1); p.g('#f4c542', x + 18, y + 20, 4, 1);
+};
+
 export const moveis: Record<string, (s: State) => HTMLCanvasElement> = {
-  mesa: s => sprite(96, 80, p => {
-    const k = s.setup, m = k.monitor, rgb = k.pc >= 4 || k.teclado >= 3, note = k.pc === 0 || k.pc === 1 || k.pc === 3;
-    p.f(M2, f => f.r(4, 52, 6, 27).r(86, 52, 6, 27), { raio: 2 }); p.cx(M, 60, 53, 27, 23, madeira); for (const y of [55, 65]) { p.cx(M3, 62, y, 23, 9, madeira); p.g('#f4c542', 71, y + 4, 5, 2); p.g(esc('#f4c542', .4), 71, y + 5, 5, 1); }
+  mesa: s => sprite(noteNaMesa(s) ? 126 : 96, 80, p => {
+    // Com o notebook da firma, o tampo cresce para a direita: os dois cabem em qualquer setup, sem encostar um no outro
+    const dois = noteNaMesa(s), W = dois ? 126 : 96, k = s.setup, m = k.monitor, rgb = k.pc >= 4 || k.teclado >= 3, note = k.pc === 0 || k.pc === 1 || k.pc === 3;
+    p.f(M2, f => (dois ? f.r(4, 52, 6, 27).r(116, 52, 6, 27) : f.r(4, 52, 6, 27).r(86, 52, 6, 27)), { raio: 2 }); p.cx(M, 60, 53, 27, 23, madeira); for (const y of [55, 65]) { p.cx(M3, 62, y, 23, 9, madeira); p.g('#f4c542', 71, y + 4, 5, 2); p.g(esc('#f4c542', .4), 71, y + 5, 5, 1); }
     if (k.pc === 2 || k.pc >= 4) { const g = k.pc >= 4; p.cx(g ? '#2a2632' : '#6d7288', 14, 55, 20, 23); if (g) { p.g('#0f3340', 16, 57, 16, 18); for (const [i, y] of [59, 66].entries()) { p.f(LED[i + 2], f => f.e(24, y + 3, 4, 3.4).e(24, y + 3, 2, 1.6, 0), { raio: 2 }); } p.g('#d8578a', 17, 73, 14, 1); if (k.pc >= 5) for (let i = 0; i < 6; i++) { p.g('#2fc0a8', 17, 58 + i * 3, 2, 1); p.g(i % 2 ? '#e5483f' : '#f4b942', 20, 58 + i * 3, 2, 1); } } else { p.cx('#565b70', 16, 58, 16, 4); p.cx('#565b70', 16, 63, 16, 4); p.g('#2fc0a8', 17, 71, 2, 2); p.g('#e5483f', 21, 71, 2, 2); } }
-    p.cx(M, 0, 40, 96, 12, madeira); p.g(M3, 0, 40, 96, 3); p.g(M2, 0, 49, 96, 3); if (rgb) for (let i = 0; i < 96; i++) p.g(LED[Math.floor(i / 19.3)], i, 52, 1, 1);
+    p.cx(M, 0, 40, W, 12, madeira); p.g(M3, 0, 40, W, 3); p.g(M2, 0, 49, W, 3); if (rgb) for (let i = 0; i < W; i++) p.g(LED[Math.min(4, Math.floor(i / (W / 4.97)))], i, 52, 1, 1);
     const pe = (x: number) => { p.f(AR, f => f.r(x, 34, 5, 6).r(x - 5, 39, 15, 2), { raio: 2 }); };
     if (m === 0 && !note) { p.f('#d9d2c0', f => f.c(28, 6, 38, 30, 3), { raio: 5 }); p.g('#0f3340', 32, 10, 30, 20); codigo(p, 34, 12, 24, 16, 4); p.cx('#c9c0ac', 34, 36, 26, 4); }
     if (m === 1) { tela(p, 24, 8, 42, 26, 1); pe(43); } if (m === 2) { tela(p, 8, 8, 37, 25, 1); tela(p, 48, 8, 37, 25, 2); pe(24); pe(64); } if (m >= 3) { tela(p, 8, 5, 74, 29, 3); pe(43); }
@@ -31,7 +43,8 @@ export const moveis: Record<string, (s: State) => HTMLCanvasElement> = {
     if (k.camera >= 2) { p.f(AR, f => f.l(94, 40, 94, 6, 2).l(94, 5, 89, 5, 2), { raio: 2 }); p.f('#5b5666', f => f.c(86, 7, 7, 10, 2), { raio: 3 }); for (let i = 0; i < 3; i++) p.g('#8d94a3', 87, 9 + i * 2, 5, 1); } else if (k.camera) { const [cx, cy] = m === 0 ? (note ? [46, 11] : [43, 1]) : m === 1 ? [41, 3] : m === 2 ? [22, 3] : [41, 0]; p.f(AR, f => f.c(cx, cy, 8, 5, 1), { raio: 2 }); p.g('#7fd0c4', cx + 3, cy + 1, 2, 2); }
     if (k.headset) { const c = ['', '#5b5666', '#e5483f', '#fff3dc'][k.headset]; if (m < 2) { p.f(AR, f => f.e(8, 32, 7, 7).e(8, 33, 5, 6, 0).r(0, 33, 20, 9, 0), { raio: 2 }); p.f(c, f => f.c(-1, 31, 5, 9, 1).c(12, 31, 5, 9, 1), { raio: 2 }); } else { p.f(AR, f => f.e(9, 45, 7, 4).e(9, 46, 5, 3, 0).r(0, 46, 20, 6, 0), { raio: 2 }); p.f(c, f => f.c(0, 44, 5, 5, 1).c(13, 44, 5, 5, 1), { raio: 2 }); } }
     if (!k.camera || k.camera < 2) caneca(p, k.headset && m >= 2 ? 20 : 6, 41);
-    p.g('#f7e08a', 88, 43, 6, 5); p.g('#8a6d3a', 89, 44, 4, 1); p.g('#8a6d3a', 89, 46, 3, 1);
+    { const x = dois ? 85 : 88; p.g('#f7e08a', x, 43, 6, 5); p.g('#8a6d3a', x + 1, 44, 4, 1); p.g('#8a6d3a', x + 1, 46, 3, 1); }
+    if (dois) desenhaNote(p, 98, 21, firma.cor(s));
   }),
   cadeira: s => sprite(28, 36, p => { const n = s.setup.cadeira, c = ['#b06a3c', '#5b6478', '#e5483f', '#2f9e8f'][n]; if (n) { p.f(AR, f => f.r(13, 25, 3, 7).l(14, 31, 4, 34, 2).l(14, 31, 24, 34, 2).r(13, 31, 3, 4)); for (const x of [3, 14, 24]) p.f('#26202c', f => f.e(x, 34, 1.6, 1.4)); p.f(c, f => f.c(2, 18, 24, 8, 2), { tex: tecido }); p.f(c, f => (n === 2 ? f.g([5, 0, 23, 0, 25, 5, 22, 12, 23, 20, 5, 20, 6, 12, 3, 5]) : f.c(4, 0, 20, 20, 3)), { tex: n === 3 ? (x, y) => ((x + y) % 3 === 0 ? -1 : 0) : tecido }); if (n === 2) { p.g('#fff3dc', 7, 3, 2, 14); p.g('#fff3dc', 19, 3, 2, 14); p.g(AR, 11, 4, 6, 3); } p.f(AR, f => f.r(1, 15, 3, 7).r(24, 15, 3, 7)); } else { p.f(M2, f => f.r(4, 0, 4, 35).r(20, 0, 4, 35), { raio: 2 }); for (const y of [1, 7, 13]) p.cx(M3, 6, y, 16, 4, madeira); p.f(c, f => f.g([3, 19, 25, 19, 27, 25, 1, 25]), { tex: madeira }); } }),
   cama: s => sprite(64, 88, p => cama(p, 64, s.casa >= 3 ? '#6a4a8c' : s.casa < 0 ? '#e88a3c' : '#3d7fd1', 1)),

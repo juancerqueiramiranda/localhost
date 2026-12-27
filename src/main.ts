@@ -29,7 +29,7 @@ import { falaUni, ouvinte } from './uni';
 import { sigla, universidade } from './campus';
 import { ligar, som } from './audio';
 import * as conta from './conta';
-import { abreCaixa, avisaPedido, contaExpediente, correio, devolve, faltaExpediente, fechaPedido, pedido, reuniao, reuniaoAberta } from './remoto';
+import { abreCaixa, guardaNote, seuPc, temNote, avisaPedido, contaExpediente, correio, devolve, faltaExpediente, fechaPedido, pedido, reuniao, reuniaoAberta } from './remoto';
 import { CHAVE, mudou as sobe, podeSalvar } from './nuvem';
 
 const um = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
@@ -181,9 +181,9 @@ function servico(): Item[] {
 }
 const papoPromo = (): Item => { const ja = s.hoje.papo.includes('promo'); return [{ t: 'Chamar a liderança para falar de promoção', sub: ja ? 'Vocês já conversaram hoje' : `Desempenho ${s.desempenho}`, dis: ja }, async () => { s.hoje.papo.push('promo'); await promocao('Liderança, com a câmera travada', CARAS.recrutador!); }]; };
 async function noteFirma() {
-  const e = s.emprego!, o = [...servico(), papoPromo()], T = R.tarefas(s), p = pedido(s); let prox = 0; for (let d = s.dia + 1; d < s.dia + 8 && !prox; d++) if (pedido(s, d)) prox = d;
+  const e = s.emprego!, o: Item[] = [...servico(), papoPromo(), [{ t: 'Guardar como reserva', sub: `Sai da mesa e vai para a gaveta. Você trabalha pelo seu ${seuPc(s)}` }, async () => { guardaNote(s, true); chips([{ t: 'Guardado na gaveta. Para pôr de volta, use o seu ' + seuPc(s), bom: true }]); }]], T = R.tarefas(s), p = pedido(s); let prox = 0; for (let d = s.dia + 1; d < s.dia + 8 && !prox; d++) if (pedido(s, d)) prox = d;
   const q = prox ? pedido(s, prox)! : null, hoje = e.desde > s.dia ? 'Você começa no próximo dia útil.' : !R.util(s.dia) ? 'Fim de semana: hoje ninguém espera nada.' : `Tarefas de hoje: ${s.hoje.tickets} de ${T}.${p ? '' : ' Horário livre.'}`;
-  const i = await fala('Notebook da ' + e.empresa, `${hoje} ${q ? `Na agenda: ${q.k === 'reuniao' ? `reunião na ${R.semana(prox)}, às ${R.hora(q.h)}` : `expediente na ${R.semana(prox)}, das ${R.hora(q.h)} às ${R.hora(q.ate)}`}.` : 'Nada marcado para os próximos dias.'}`, o.map(x => x[0]), moveis.mesinha(s), true); if (i >= 0) await o[i][1]();
+  const i = await fala('Notebook da ' + e.empresa, `${hoje} ${q ? `Na agenda: ${q.k === 'reuniao' ? `reunião na ${R.semana(prox)}, às ${R.hora(q.h)}` : `expediente na ${R.semana(prox)}, das ${R.hora(q.h)} às ${R.hora(q.ate)}`}.` : 'Nada marcado para os próximos dias.'}`, o.map(x => x[0]), moveis.notefirma(s), true); if (i >= 0) await o[i][1]();
 }
 async function computador() {
   const d = s.dev, T = d && R.TIPOS[d.tipo], pronto = d && d.prog >= T!.alvo, o: [Escolha, () => Promise<unknown>][] = [];
@@ -199,6 +199,7 @@ async function computador() {
   o.push([{ t: 'Fazer um freela', sub: s.hoje.freela ? 'Só um por dia' : 'Dinheiro na hora, 3h', dis: s.hoje.freela }, async () => { if (await cansou()) return; const n = await esforco(Math.random() < .5 ? 'ordem' : 'bug', 'Cliente com pressa', 'comunicacao'); if (n !== null) { som('grana'); chips(R.freela(s, n)); } }]);
   if (!s.emprego) o.push([{ t: 'Procurar emprego', sub: 'Abre o Vagou. O LinkedOut fica no celular, e as empresas, no Centro' }, () => abrirCel('vagas')]);
   if (s.emprego?.remoto) o.push(papoPromo());
+  if (temNote(s) && s.emprego!.ng) o.push([{ t: 'Pôr o notebook da firma na mesa', sub: 'Está guardado como reserva, na gaveta' }, async () => { guardaNote(s, false); chips([{ t: 'Os dois na mesa, lado a lado', bom: true }]); }]);
   if (!s.empresa && s.nivel >= 8 && !menor()) o.push([{ t: 'Abrir minha empresa', sub: 'R$ 5.000', dis: s.grana < 5000 }, async () => { const v = await painel('Abrir empresa', (c, fim) => { const i = el('input', { id: 'nomeemp', maxlength: 20, value: s.pet.nome + ' Sistemas', autocomplete: 'off' }) as HTMLInputElement; c.append(el('label', { for: 'nomeemp' }, 'Nome da empresa'), i, botao('Registrar', () => fim(i.value.trim() || s.pet.nome + ' Sistemas'), 'forte')); }); if (typeof v === 'string') { s.empresa = v; som('nivel'); chips(R.aplica(s, { grana: -5000 })); await aviso(v, 'CNPJ na mão. Agora você pode contratar gente para avançar seus projetos todos os dias.', visto(s)); } }]);
   if (s.empresa) o.push([{ t: 'Equipe da ' + s.empresa, sub: `${s.equipe.length} de ${R.AJUDANTES.length} pessoas` }, async () => { const i = await fala('Equipe', 'Cada pessoa avança o projeto atual todos os dias.', R.AJUDANTES.map(a => ({ t: (s.equipe.includes(a.id) ? 'Dispensar ' : 'Contratar ') + a.nome, sub: `${a.desc} ${R.reais(a.mes)} por mês.` + (a.id === 'caio' && s.caio < 3 && !s.equipe.includes('caio') ? ' Precisa do respeito dele (3).' : ''), dis: a.id === 'caio' && s.caio < 3 && !s.equipe.includes('caio') })), null, true); if (i < 0) return; const a = R.AJUDANTES[i]; s.equipe = s.equipe.includes(a.id) ? s.equipe.filter(x => x !== a.id) : [...s.equipe, a.id]; chips([{ t: s.equipe.includes(a.id) ? a.nome + ' entrou na equipe' : a.nome + ' saiu da equipe', bom: true }]); }]);
   if (s.emprego) o.push([{ t: 'Pedir demissão', sub: 'Mais tempo livre, sem salário' }, async () => { if (await fala('Pedir demissão?', `Você deixa de receber ${R.reais(R.salario(s))} por mês. Dá para procurar outra vaga no Vagou, no LinkedOut ou no Centro.`, [{ t: 'Não, vou ficar' }, { t: 'Pedir demissão' }], null, true) === 1) { const volta = devolve(s); s.emprego = null; chips(R.aplica(s, { estresse: -10 })); if (volta) await aviso('Correio', volta, visto(s)); } }]);

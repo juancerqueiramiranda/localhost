@@ -35,7 +35,7 @@ export interface State {
   flags: Record<string, number>; vistos: string[]; metas: string[]; armario: string[]; ganho: number; colapso: boolean;
   hoje: { foi: boolean; tickets: number; cafes: number; refeicoes: number; gato: boolean; freela: boolean; projeto: number; posts: number; carinho: boolean; filhos: boolean; papo: string[]; aulas: string[]; vagas: string[]; jogou: number };
 }
-export interface Emprego { empresa: string; cargo: CargoId; remoto: boolean; desde: number; mult?: number; mais?: number; dolar?: boolean; /** Notebook da firma, só no remoto: dia em que chega e se já foi montado. */ nd?: number; na?: 1 }
+export interface Emprego { empresa: string; cargo: CargoId; remoto: boolean; desde: number; mult?: number; mais?: number; dolar?: boolean; /** Notebook da firma, só no remoto: dia em que chega e se já foi montado. */ nd?: number; na?: 1; /** Guardado como reserva, fora da mesa. */ ng?: 1 }
 export interface Matricula { id: CursoId; feitas: number; total: number; soma: number; provas: number }
 export interface Pet { tipo: 'gato' | 'cachorro'; nome: string; cor: number }
 export type Delta = Partial<Record<'energia' | 'estresse' | 'grana' | 'desempenho' | 'projeto' | 'bugs' | 'usuarios' | 'exp' | 'seguidores' | 'caio' | 'davi' | Attr | Ramo, number>>;

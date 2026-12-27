@@ -1,13 +1,14 @@
 // O mapa em pixel: monta cada lugar, anda pelo chão e avisa o que está por perto.
 import { faculdade, farda, veste, visto } from './farda';
 import { bicho, brilho, camaCheia, carro, centro, escuro, lotes, LRUA, moveis, PAISES, pessoa, rua, sombra, type Dir } from './art';
+import { noteNaMesa } from './coisas';
 import { colide, desenhaPlanta, plantaCasa, PLANTADEV, PLANTAESCOLA, PLANTATI, type Planta, type Sala } from './planta';
 import { agendaFilho, agendaPais, agora, irmaos, moraJunto, type Agora } from './rotina';
 import { criadas } from './amor';
 import { cenaPasseio } from './passeio';
 import { PLANTACAMPUS } from './campus';
 import { comEstac, poeEstac } from './estac';
-import { caixa, temNote } from './remoto';
+import { caixa } from './remoto';
 import { idade, RECREIO, trilha, util, type Look, type PidRua, type State } from './state';
 import { PAQUERAS, quem } from './data';
 import type { Pid } from './state';
@@ -143,23 +144,24 @@ export class Mundo extends Phaser.Scene {
     if (!visita && caixa(s)) S.m('encomenda', (S.w - 1) * 16 - 9, 68, [S.w - 1, 3, 1, 1], ['encomenda', 'Encomenda da firma', S.w - 1, 4]);
     // Banheiro
     B.t(60, 70, 30, 16, '#e88a3c'); B.m('box', 5, 68, [0, 3, 2, 1], ['banho', 'Chuveiro', 1, 4]); B.m('lavabo', 68, 66, [4, 3, 2, 1], ['espelho', 'Pia e espelho', 4, 4]); B.m('vaso', 6, 116, [0, 6, 1, 1], ['trono', 'Vaso', 1, 6]); B.m('planta', 78, 126, [5, 7, 1, 1]);
+    // A mesa do setup; com o notebook da firma em cima, ela é mais comprida, encosta na parede e tem um segundo ponto para usar
+    const mesa = (q: typeof Q) => { const dois = noteNaMesa(s), d = dois ? 6 : 0; q.m('mesa', 9 - d, 74, [0, 3, 4, 2], ['pc', s.setup.pc ? 'Computador' : 'Notebook lenhado', 2, 5]); q.m('cadeira', 29 - d, 92); q.g(37 - d, 50, '#4fd0c0', .9); if (s.setup.pc >= 4) q.g(21 - d, 74, '#d8578a', .7); if (dois) { q.a('firma', 'Notebook da firma', 4, 5, 58, 44); q.g(58, 58, '#4fd0c0', .6); } };
     // Seu quarto
     const junto = !!s.par && moraJunto(s, s.par) && !visita, casal = !pais && (junto || t > 0), agp = junto ? agora(s, s.par!) : null, pc = !visita;
-    if (!E && pc) { Q.m('mesa', 9, 74, [0, 3, 4, 2], ['pc', s.setup.pc ? 'Computador' : 'Notebook lenhado', 2, 5]); Q.m('cadeira', 29, 92); Q.g(37, 50, '#4fd0c0', .9); if (s.setup.pc >= 4) Q.g(21, 74, '#d8578a', .7); } else { Q.m('comoda', 8, 66, [0, 3, 2, 1]); if (visita) Q.m('caixas', 40, 66, [2, 3, 2, 1]); }
+    if (!E && pc) { mesa(Q); } else { Q.m('comoda', 8, 66, [0, 3, 2, 1]); if (visita) Q.m('caixas', 40, 66, [2, 3, 2, 1]); }
     // As cabeceiras ficam sempre encostadas na parede do fundo; a cama ocupa as duas primeiras linhas do chão.
     const irm = pais ? irmaos(s) : [], base = Q.h * 16 - 4, topoCama = 86, cw = casal ? 3 : 2, bx = Q.w - cw, rx = irm[0] ? 8 : 6;
     Q.m('roupeiro', rx * 16 - 3, 66, [rx, 3, 2, 1], ['roupeiro', 'Guarda-roupa', rx + 1, 4]); if (!irm[0] && bx - 8 > 0) Q.m('criado', (bx - 1) * 16 - 3, 66, [bx - 1, 3, 1, 1]); Q.t(bx * 16 - 12, 80, cw * 16 + 6, 24, pais ? '#3d7fd1' : '#f4b942');
     if (casal && agp?.dorme) { const c = camaCheia(s, 'camacasal', [quem(s, s.par!).look]); this.poe('camac', c, (Q.x + bx) * 16 + 1, Q.y * 16 + topoCama); Q.a('cama', 'Cama', bx - 1, 5, bx * 16 + 24, 40); this.fecha(Q.x + bx, Q.y + 3, 3, 2); } else Q.m(casal ? 'camacasal' : 'cama', bx * 16 + (casal ? 1 : -2), topoCama, [bx, 3, cw, 2], ['cama', 'Cama', bx - 1, 4]);
     if (irm[0]) { const a = agora(s, irm[0].id), X = 6; if (a.dorme) { this.poe('camai', camaCheia(s, 'cama', [irm[0].look]), (Q.x + X) * 16 - 2, Q.y * 16 + topoCama); this.fecha(Q.x + X, Q.y + 3, 2, 2); } else Q.m('cama', X * 16 - 2, topoCama, [X, 3, 2, 2]); Q.p('irmao', X, 6); }
     if (!casal) Q.m('puff', 5 * 16, 118, [5, 6, 1, 1]); Q.m('planta', 2, base + 1, [0, 7, 1, 1]);
-    if (pc && temNote(s) && !E) { const X = casal ? 5 : 7; Q.m('mesinha', X * 16, 118, [X, 6, 2, 1], ['firma', 'Notebook da firma', X, 7]); Q.g((X + 1) * 16, 98, '#4fd0c0', .7); }
     // Quarto dos pais
     if (D) {
       D.m('comoda', 5, 66, [0, 3, 2, 1], ['comoda', 'Cômoda', 1, 4]); D.m('roupeiro', 32, 66, [2, 3, 2, 1]); D.t(7 * 16 - 12, 80, 62, 24, '#c2455a'); const dorme = (['mae', 'pai'] as const).filter(q => agendaPais(s, q).dorme), c = dorme.length ? camaCheia(s, 'camacasal', dorme.map(q => s.familia[q])) : moveis.camacasal(s);
       this.poe('camap', c, (D.x + 7) * 16 - 4, D.y * 16 + topoCama); this.fecha(D.x + 7, D.y + 3, 3, 2); D.a('camapais', 'Cama dos seus pais', 6, 4, 7 * 16 + 20, 40); D.m('criado', 10 * 16 - 1, 66, [10, 3, 1, 1]); D.m('puff', 2 * 16, 118, [2, 6, 1, 1]); D.m('planta', 2, base + 1, [0, 7, 1, 1]); D.m('planta', 10 * 16 - 3, base + 1, [10, 7, 1, 1]); D.g(166, 40, '#ffb45c', .7);
     }
     // Escritório
-    if (E) { E.m('mesa', 9, 74, [0, 3, 4, 2], ['pc', s.setup.pc ? 'Computador' : 'Notebook lenhado', 2, 5]); E.m('cadeira', 29, 92); E.g(37, 50, '#4fd0c0', .9); if (s.setup.pc >= 4) E.g(21, 74, '#d8578a', .7); E.m('lousab', 6 * 16 - 6, 68, [6, 3, 2, 1], ['quadro', 'Quadro branco', 6, 4]); E.m('rack', 4, base, [0, 7, 1, 1]); if (t > 3) { E.m('rack', 27, base, [1, 7, 2, 1]); E.g(20, 100, '#3d9fe0', .9); } if (temNote(s)) { E.m('mesinha', 5 * 16 - 4, 118, [5, 6, 2, 1], ['firma', 'Notebook da firma', 5, 7]); E.g(93, 98, '#4fd0c0', .7); } else E.m('puff', 5 * 16, 122, [5, 6, 1, 1]); E.m('planta', 7 * 16 - 3, base + 1, [7, 7, 1, 1]); }
+    if (E) { mesa(E); E.m('lousab', 6 * 16 - 6, 68, [6, 3, 2, 1], ['quadro', 'Quadro branco', 6, 4]); E.m('rack', 4, base, [0, 7, 1, 1]); if (t > 3) { E.m('rack', 27, base, [1, 7, 2, 1]); E.g(20, 100, '#3d9fe0', .9); } E.m('puff', 5 * 16, 122, [5, 6, 1, 1]); E.m('planta', 7 * 16 - 3, base + 1, [7, 7, 1, 1]); }
     // Quintal, terraço ou jardim
     if (F) {
       F.m('churrasqueira', 18, 70, [1, 3, 2, 1], ['churras', 'Churrasqueira', 2, 4]); F.p('quintal', 4, 5);
