@@ -1,4 +1,4 @@
-// O celular: rede social, loja, garagem, imóveis, contatos, projetos, banco, perfil e metas.
+// O celular: rede social, loja, garagem, imóveis, contatos, DogHub, banco, perfil e metas.
 import { aparelho, carro, PAISES, retrato } from './art';
 import { iconeCel, vestir } from './aparelhos';
 import { quem } from './data';
@@ -11,6 +11,7 @@ import { guarda } from './guarda';
 import { cartao as cartaoConta, ondeApaga } from './conta';
 import { contatos } from './contatos';
 import { commitei } from './commitei';
+import { doghub, pendentes } from './doghub';
 import { falai, naoLidas } from './falai';
 import { telaYoututo } from './yoututo';
 import { linkedout, vagou } from './entrevista';
@@ -23,7 +24,7 @@ export const afeto = (s: State, p: Pid, v: number) => { s.afeto[p] = Math.max(0,
 export const vagas = (s: State) => R.casaDe(s.casa).pessoas - 1 - (s.fase === 'juntos' || s.fase === 'casados' ? 1 : 0) - s.filhos.length - (s.bebe ? 1 : 0);
 
 const APPS: [string, string, (s: State, c: HTMLElement, pos: Pos, re: () => void, fim: () => void) => void][] = [
-  ['zap', 'Falaí', falai], ['tuto', 'YouTuto', telaYoututo], ['social', 'Commitei', commitei], ['projetos', 'Projetos', projetos], ['vagas', 'Vagou', vagou], ['rede', 'LinkedOut', linkedout], ['estudos', 'Estudos', estudos], ['loja', 'Loja', (s, c, p, re) => loja(s, c, p, re)], ['garagem', 'Garagem', garagem], ['casas', 'Imóveis', casas],
+  ['zap', 'Falaí', falai], ['tuto', 'YouTuto', telaYoututo], ['social', 'Commitei', commitei], ['projetos', 'DogHub', (s, c, p, re) => doghub(s, c, p, re)], ['vagas', 'Vagou', vagou], ['rede', 'LinkedOut', linkedout], ['estudos', 'Estudos', estudos], ['loja', 'Loja', (s, c, p, re) => loja(s, c, p, re)], ['garagem', 'Garagem', garagem], ['casas', 'Imóveis', casas],
   ['estilo', 'Estilo', (s, c, p, re) => guarda(s, c, re)], ['amor', 'Contatos', contatos], ['banco', 'Banco', banco], ['perfil', 'Perfil', perfil], ['metas', 'Metas', metas], ['ajustes', 'Ajustes', ajustes],
 ];
 const DOCA = ['zap', 'social', 'tuto', 'loja'];
@@ -38,18 +39,12 @@ export function celular(s: State, pos: Pos, abrir = '') {
     const tela = (id: string) => {
       c.replaceChildren(); c.scrollTop = 0; const a = APPS.find(a => a[0] === id); aqui = a ? id : ''; cel.tela(aqui);
       if (!a) {
-        const app = ([k, nome]: (typeof APPS)[number], i: number) => { const b = botao('', () => tela(k), 'app a-' + k); b.append(iconeCel(k, cel.n), el('span', {}, nome)); const nl = k === 'zap' ? naoLidas(s) : 0; if (nl) b.append(el('i.selon', {}, String(nl))); if (!cel.n && i < 12) b.append(el('i.atalho', {}, '123456789*0#'[i])); return b; };
+        const app = ([k, nome]: (typeof APPS)[number], i: number) => { const b = botao('', () => tela(k), 'app a-' + k); b.append(iconeCel(k, cel.n), el('span', {}, nome)); const nl = k === 'zap' ? naoLidas(s) : k === 'projetos' ? pendentes(s) : 0; if (nl) b.append(el('i.selon', {}, String(nl))); if (!cel.n && i < 12) b.append(el('i.atalho', {}, '123456789*0#'[i])); return b; };
         const doca = cel.n >= 2; c.append(cel.abertura(), el('div.apps', {}, ...APPS.filter(a => !doca || !DOCA.includes(a[0])).map(app))); if (doca) c.append(el('div.apps.doca', {}, ...DOCA.map(k => app(APPS.find(a => a[0] === k)!, 99)))); return;
       }
       ultimo = id; c.append(el('div.topo', {}, botao('Voltar', () => tela(''), 'volta'), el('h3', {}, a[1]))); const m = el('div.app-corpo'); c.append(m); a[2](s, m, pos, () => { const y = c.scrollTop; pos.atualiza(); tela(id); c.scrollTop = y; }, () => fim());
     }; tela(abrir);
   }, true, 'celular').finally(() => removeEventListener('keydown', tecla));
-}
-export function projetos(s: State, c: HTMLElement) {
-  if (s.dev) { const T = R.TIPOS[s.dev.tipo]; c.append(el('div.cartao', {}, el('h4', {}, s.dev.nome), el('p', {}, `${T.nome} de ${R.TEMAS[s.dev.tema]}, em produção no seu computador`), barra(s.dev.prog / T.alvo * 100, 'agua', 'Progresso'), el('p', {}, `${Math.floor(s.dev.prog / T.alvo * 100)}% pronto, ${s.dev.bugs} ${s.dev.bugs === 1 ? 'bug' : 'bugs'}`))); } else c.append(el('p', {}, 'Nenhum projeto em andamento. Comece um no computador de casa.'));
-  if (s.produtos.length) c.append(el('p.num', {}, el('b', {}, R.reais(s.produtos.reduce((a, p) => a + R.rendaDia(p), 0))), ' por dia'));
-  for (const p of [...s.produtos].reverse()) c.append(el('div.cartao', {}, el('div.linhaa', {}, el('h4', {}, p.nome), el('b.nota' + (p.nota >= 7 ? '' : '.ruim'), {}, p.nota.toFixed(1).replace('.', ','))), el('p', {}, `${R.TIPOS[p.tipo].nome} de ${R.TEMAS[p.tema]}, ${R.MONETS[p.monet].nome.toLowerCase()}`), el('p', {}, `${n(p.usuarios)} usuários, ${R.reais(R.rendaDia(p))} por dia, ${p.bugs} ${p.bugs === 1 ? 'bug' : 'bugs'}. Já rendeu ${R.reais(p.receita)}.`), p.motivos.length ? el('details', {}, el('summary', {}, 'Por que essa nota?'), el('ul', {}, ...p.motivos.map(m => el('li' + (m[0] === '-' ? '.ruim' : ''), {}, m.slice(2))))) : ''));
-  if (s.antigos) c.append(el('p.dica', {}, `E mais ${s.antigos.n} ${s.antigos.n === 1 ? 'projeto antigo que saiu' : 'projetos antigos que saíram'} do ar. No tempo deles, renderam ${R.reais(s.antigos.receita)}.`));
 }
 const foto = (c: HTMLCanvasElement | null) => (c ? el('div.vitrina', {}, c) : null);
 export function loja(s: State, c: HTMLElement, pos: Pos, re: () => void) {

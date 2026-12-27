@@ -6,6 +6,7 @@ export type Defeito = 'procrastinacao' | 'cafe' | 'impostor' | 'noturno';
 import { ITENS, pontosEstilo, type Veste } from './estilo';
 import { carreiraDe, criadas, CURSOSAMOR, pessoaDe, rendaPar, type Amor } from './amor';
 import type { Trampo } from './rotina';
+import { adotar, commitar, noite, novoDog, ossinhos, type Dog } from './dog';
 export interface Look { pele: number; cabelo: number; cor: number; camisa: number; oculos: boolean; barba?: number; corpo?: number; cilios?: boolean; batom?: number; veste?: Veste }
 export type Sexo = 'f' | 'm';
 export type EfSocio = 'produto' | 'vendas' | 'publico' | 'ritmo' | 'cuidado';
@@ -13,8 +14,9 @@ export type EfSocio = 'produto' | 'vendas' | 'publico' | 'ritmo' | 'cuidado';
 export interface Passeio { lugar: string; com: Pid; tipo: 'encontro' | 'role'; fez: string[]; chegou: number }
 /** Cada conversa guarda só as últimas mensagens: quem falou (0 você, 1 a pessoa, 2 aviso), o texto, o dia, a hora e, em grupo, o nome. */
 export type Msg = [0 | 1 | 2, string, number, number, string?];
-export interface Conversa { m: Msg[]; n?: number; q?: string; v?: string[] }
+export interface Conversa { /** De qual empresa ou curso é este grupo. */ g?: string; m: Msg[]; n?: number; q?: string; v?: string[] }
 export interface State {
+  /** Perfil no DogHub: dias com código e contribuições. */ dog?: Dog;
   /** Em local 'escola': verdadeiro no campus da universidade, falso no Instituto Ada. */ uni?: boolean;
   gente?: Amor[]; zap?: Record<string, Conversa>; passeio?: Passeio | null; yt?: { vistos: Record<string, number>; insc: string[]; canal?: { nome: string; inscritos: number; videos: { t: string; v: number; d: number }[] } };
   antigos?: { n: number; receita: number };
@@ -161,7 +163,8 @@ export const TIPOS: Record<Tipo, { nome: string; nivel: number; alvo: number; ba
 export const TEMAS: Record<string, string> = { receitas: 'Receitas', futebol: 'Futebol', memes: 'Memes', delivery: 'Delivery', academia: 'Academia', namoro: 'Namoro', pets: 'Pets', rpg: 'RPG', terror: 'Terror', financas: 'Finanças', gestao: 'Gestão de loja', estudos: 'Estudos' };
 export const FOCOS: Record<Foco, string> = { visual: 'Visual caprichado', tecnica: 'Técnica sólida', diversao: 'Diversão' };
 export const MONETS: Record<Monet, { nome: string; users: number; taxa: number }> = { anuncios: { nome: 'Grátis com anúncios', users: 1, taxa: .05 }, pago: { nome: 'Pago', users: .5, taxa: .14 }, assinatura: { nome: 'Assinatura', users: .32, taxa: .24 } };
-export interface Produto { id: number; nome: string; tipo: Tipo; tema: string; foco: Foco; monet: Monet; prog: number; bugs: number; soma: number; sess: number; lancado: number; nota: number; usuarios: number; receita: number; upd: number; motivos: string[] }
+export interface Produto { id: number; nome: string; tipo: Tipo; tema: string; foco: Foco; monet: Monet; prog: number; bugs: number; soma: number; sess: number; lancado: number; nota: number; usuarios: number; receita: number; upd: number; motivos: string[];
+  /** DogHub: ossinhos, issues abertas (qual, dia) e README caprichado. */ oss?: number; iss?: [number, number][]; rd?: 1 }
 
 export const MAX_PRODUTOS = 100;
 
@@ -202,7 +205,7 @@ export function novo(nome: string, look: Look, origem: Origem, defeito: Defeito,
     energia: 90, estresse: 15, grana: menor ? 180 : 700, desempenho: 30, nivel: 1, exp: 0, emprego: cg ? { empresa: { ti: REDEBOA, dev: NUVEMZINHA, outro: 'Padaria do Osmar' }[CARGOS[cg].trilha], cargo: cg, remoto: false, desde: 1 } : null,
     dev: null, produtos: [], ideias: 0, freelas: 0, equipe: [], empresa: '', setup: { pc: 0, celular: 0, teclado: 0, mouse: 0, monitor: 0, headset: 0, cadeira: 0, camera: 0 },
     casa: menor ? -1 : i.casa, carro: -1, carros: [], seguidores: 37, feed: [], publi: 0, afeto: {}, par: null, fase: 'solteiro', bebe: 0, bebeNome: '', filhos: [],
-    xp: { front: 0, back: 0, jogos: 0, seg: 0 }, caio: 0, davi: 0, divida: 0, faltas: 0, faltasCiclo: 0, flags: {}, vistos: [], metas: [], armario: Object.values(look.veste || {}), ganho: 0, colapso: false, hoje: novoHoje(),
+    xp: { front: 0, back: 0, jogos: 0, seg: 0 }, caio: 0, davi: 0, divida: 0, faltas: 0, faltasCiclo: 0, flags: {}, vistos: [], metas: [], armario: Object.values(look.veste || {}), ganho: 0, colapso: false, hoje: novoHoje(), dog: novoDog({ dia: 1 }),
   };
   if (menor) s.matriculas.push({ id: 'medio', feitas: 0, total: (18 - i.idade) * 12, soma: 0, provas: 0 });
   if (c === 'facul') { matricular(s, 'cc'); s.grana += 200; } if (c === 'estagio_ti' || c === 'estagio_dev') matricular(s, menor ? 'tecnico' : 'ads');
@@ -313,7 +316,7 @@ const tensao = (s: State, n: number) => Math.max(0, n - s.setup.headset);
 export const tarefas = (s: State) => cargoDe(s)?.tarefas ?? 0;
 export const duraTicket = (s: State) => (nivel(s, 'back') >= 3 ? 2 : 3);
 export function trabalhar(s: State, stars: number) {
-  s.h += duraTicket(s); s.hoje.tickets++; s.hoje.foi = true;
+  s.h += duraTicket(s); s.hoje.tickets++; s.hoje.foi = true; if (trilha(s) === 'dev' && stars) commitar(s, stars);
   return aplica(s, { desempenho: [-2, 0, 1, 2][stars] + (stars === 3 && nivel(s, 'back') >= 1 ? 1 : 0) + (tarefas(s) === 1 && stars ? 1 : 0), exp: 8 + stars * 6, energia: gasto(s, 13), estresse: tensao(s, 4) + erro(s, stars, 5) });
 }
 export function pedirPromocao(s: State): { ok: boolean; t: string } {
@@ -334,13 +337,13 @@ const multProjeto = (s: State) => 1 + s.setup.pc * .15 + s.setup.teclado * .05 +
 export const duraProjeto = (s: State) => 2 + (s.defeito === 'procrastinacao' && !s.hoje.projeto ? 1 : 0);
 export function programar(s: State, stars: number) {
   const noite = s.h >= 22, p = s.dev!, m = multProjeto(s), travou = s.setup.pc === 0 && Math.random() < .2;
-  s.h += duraProjeto(s) + (travou ? .5 : 0); s.hoje.projeto++; p.soma += stars; p.sess++;
+  s.h += duraProjeto(s) + (travou ? .5 : 0); s.hoje.projeto++; p.soma += stars; p.sess++; commitar(s, 1 + stars);
   const bugs = Math.max(0, (stars === 3 ? 0 : stars === 2 ? 1 : 2) + (noite ? 2 : 0) - (nivel(s, 'back') >= 2 ? 1 : 0));
   const c = aplica(s, { projeto: (6 + stars * 4 + s.attr.criatividade * .8) * m, bugs, exp: 10 + stars * 5, energia: gasto(s, 12), estresse: (nivel(s, 'jogos') >= 2 ? -3 : tensao(s, 3)) + erro(s, stars, 4) });
   if (travou) c.push({ t: 'O notebook travou: +30 min', bom: false }); return c;
 }
 export function corrigir(s: State, p: Produto, stars: number) {
-  s.h += 2; const x = p.bugs; p.bugs = Math.max(0, x - (1 + stars) * (nivel(s, 'seg') >= 2 ? 2 : 1));
+  s.h += 2; commitar(s, 1 + stars); const x = p.bugs; p.bugs = Math.max(0, x - (1 + stars) * (nivel(s, 'seg') >= 2 ? 2 : 1));
   const c = aplica(s, { exp: 8 + stars * 3, energia: gasto(s, 10), estresse: tensao(s, 2) + erro(s, stars, 4) });
   if (p.bugs - x) c.unshift({ t: `${p.bugs - x} bugs em ${p.nome}`, bom: true });
   return c;
@@ -361,21 +364,21 @@ export function avaliar(s: State, p: Produto) {
 export const rendaDia = (p: Produto) => p.usuarios * MONETS[p.monet].taxa * (TIPOS[p.tipo].monet === p.monet ? 1.4 : 1);
 export const temSocio = (s: State, ef: EfSocio) => !!s.socios?.some(x => x.ef === ef);
 export function lancar(s: State, stars: number) {
-  const p = s.dev!; s.h += 2; p.bugs += 3 - stars; Object.assign(p, avaliar(s, p)); if (temSocio(s, 'produto')) p.nota = Math.min(10, Math.round((p.nota + .5) * 10) / 10); p.lancado = p.upd = s.dia;
+  const p = s.dev!; s.h += 2; p.bugs += 3 - stars; Object.assign(p, avaliar(s, p)); if (temSocio(s, 'produto')) p.nota = Math.min(10, Math.round((p.nota + .5) * 10) / 10); p.lancado = p.upd = s.dia; commitar(s, 2);
   p.usuarios = Math.round(TIPOS[p.tipo].base * (p.nota / 5) ** 2.4 * MONETS[p.monet].users * (1 + Math.sqrt(s.seguidores) / 70) + s.seguidores * .01); if (temSocio(s, 'publico')) p.usuarios = Math.round(p.usuarios * 1.2);
-  s.produtos.push(p); s.dev = null;
+  p.oss = Math.round(p.usuarios * .02 * (p.nota / 5) ** 2 + s.seguidores * .002); s.produtos.push(p); s.dev = null;
   const c = aplica(s, { exp: p.nota * 18, seguidores: p.nota * p.nota * .6 * (1 + Math.sqrt(s.seguidores) / 60), energia: -8, estresse: p.nota >= 6 ? -8 : 4 });
   c.unshift({ t: `+${p.usuarios.toLocaleString('pt-BR')} usuários`, bom: true });
   return { p, c };
 }
 export function atualizar(s: State, p: Produto, stars: number) {
-  s.h += 2; p.upd = s.dia; p.nota = Math.round(Math.min(10, p.nota + stars * .08) * 10) / 10; p.bugs += Math.max(0, 2 - stars);
+  s.h += 2; commitar(s, 1 + stars); p.upd = s.dia; p.nota = Math.round(Math.min(10, p.nota + stars * .08) * 10) / 10; p.bugs += Math.max(0, 2 - stars);
   const g = Math.round(p.usuarios * (.02 + stars * .02) + 8); p.usuarios += g;
   const c = aplica(s, { exp: 10 + stars * 4, energia: gasto(s, 11), estresse: tensao(s, 3) + erro(s, stars, 4) });
   c.unshift({ t: `+${g.toLocaleString('pt-BR')} usuários`, bom: true }); return c;
 }
 export function freela(s: State, stars: number) {
-  s.h += 3; s.hoje.freela = true; if (stars) s.freelas++;
+  s.h += 3; s.hoje.freela = true; if (stars) { s.freelas++; commitar(s, 1); }
   const paga = (stars ? 110 + stars * 50 + s.attr.comunicacao * 12 + (nivel(s, 'front') >= 2 ? 80 : 0) : 60) * (1 + (s.nivel - 1) * .12);
   return aplica(s, { grana: paga, exp: 8 + stars * 5, energia: gasto(s, 14), estresse: tensao(s, 6) + erro(s, stars, 5) });
 }
@@ -408,7 +411,7 @@ export function atualizaSave(s: State): State {
   if (!s.sexo) { s.sexo = s.look.cilios && !s.look.barba ? 'f' : 'm'; s.flags.perguntaSexo = 1; for (const p of Object.keys(s.afeto)) s.flags['abre_' + p] = 1; }
   s.curriculos ??= []; s.convites ??= []; s.rede ??= { conexoes: Math.min(150, 9 + s.dia), textos: 0, feed: [] };
   s.gente ??= []; s.zap ??= {}; s.yt ??= { vistos: {}, insc: [] }; s.familia.tmae ??= 'hospital'; s.familia.tpai ??= 'onibus'; if (s.amor) { s.amor.idade0 ??= s.idade0; s.amor.rel ??= s.par === 'amor' ? 'namoro' : 'amigo'; } if (s.local === 'passeio' && !s.passeio) s.local = 'casa';
-  s.uni ??= s.local === 'escola' && s.h >= 14; s.socios ??= []; s.hoje.aulas ??= []; s.hoje.vagas ??= []; s.hoje.jogou ??= 0; return s;
+  s.uni ??= s.local === 'escola' && s.h >= 14; s.socios ??= []; s.hoje.aulas ??= []; s.hoje.vagas ??= []; s.hoje.jogou ??= 0; adotar(s); return s;
 }
 /** Estilo aumenta o alcance dos posts e o valor das publis: +1% por ponto, até 60%. */
 export const bonusEstilo = (s: State) => Math.min(.6, pontosEstilo(s.look.veste) * .01);
@@ -466,6 +469,7 @@ export function dormir(s: State): Linha[] {
   if (s.produtos.length) { const ns = s.socios!.length; renda = Math.round(renda * (temSocio(s, 'vendas') ? 1.25 : 1) * (1 - ns * .1)); aplica(s, { grana: renda }); l.push({ t: `Seus produtos renderam ${reais(renda)} e ${novos >= 0 ? 'ganharam' : 'perderam'} ${n(Math.abs(novos))} usuários.`, bom: novos >= 0 }); }
   // O save não pode crescer para sempre: passou de 100 projetos, o antigo que menos rende sai do ar e vira um número no portfólio
   const sai: Produto[] = []; while (s.produtos.length > MAX_PRODUTOS) { const p = s.produtos.slice(0, -20).reduce((a, b) => (rendaDia(b) < rendaDia(a) ? b : a)); s.produtos.splice(s.produtos.indexOf(p), 1); s.antigos = { n: (s.antigos?.n || 0) + 1, receita: Math.round((s.antigos?.receita || 0) + p.receita) }; sai.push(p); }
+  l.push(...noite(s));
   for (const p of s.produtos.slice(0, -40)) if (p.motivos.length) p.motivos = []; // projeto antigo guarda a nota, não a explicação
   if (sai.length) l.push({ t: sai.length === 1 ? `${sai[0].nome} saiu do ar depois de uma vida longa. Fica no seu portfólio.` : `${sai.length} projetos antigos saíram do ar. Ficam no seu portfólio.`, bom: true });
   if (s.dev && s.equipe.length) { let pts = 0; for (const e of s.equipe) { const a = AJUDANTES.find(a => a.id === e)!; pts += a.pts; s.dev.bugs += a.bugs; } s.dev.prog = Math.min(TIPOS[s.dev.tipo].alvo, s.dev.prog + pts); l.push({ t: `Sua equipe avançou ${s.dev.nome}.`, bom: true }); }
@@ -518,6 +522,9 @@ export const METAS: { id: string; t: string; ok: (s: State) => boolean; xp: numb
   { id: 'nota8', t: 'Tirar nota 8 ou mais em um projeto', ok: s => s.produtos.some(p => p.nota >= 8), xp: 100 },
   { id: 'nota9', t: 'Tirar nota 9,5 ou mais', ok: s => s.produtos.some(p => p.nota >= 9.5), xp: 250 },
   { id: 'user10k', t: 'Ter 10 mil usuários somados', ok: s => s.produtos.reduce((a, p) => a + p.usuarios, 0) >= 10000, xp: 200 },
+  { id: 'osso1k', t: 'Juntar 1.000 ossinhos no DogHub', ok: s => ossinhos(s) >= 1000, xp: 150 },
+  { id: 'praceito', t: 'Ter um pull request aceito no projeto de outra pessoa', ok: s => !!s.dog?.ac, xp: 100 },
+  { id: 'seq7', t: 'Programar 7 dias seguidos', ok: s => (s.dog?.rec || 0) >= 7, xp: 120 },
   { id: 'seg1k', t: 'Chegar a 1.000 seguidores', ok: s => s.seguidores >= 1000, xp: 100 },
   { id: 'seg50k', t: 'Chegar a 50 mil seguidores', ok: s => s.seguidores >= 50000, xp: 300 },
   { id: 'rodas', t: 'Comprar o primeiro veículo', ok: s => s.carros.length > 0, xp: 60 },

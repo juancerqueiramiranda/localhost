@@ -1,6 +1,7 @@
 // Como se arranja emprego: currículo no Vagou, perfil no LinkedOut e a porta da empresa.
 import { ITENS } from './estilo';
 import { quem } from './data';
+import { perfilDog } from './dog';
 import { anos, aplica, CARGOS, CURSOS, DIPLOMAS, diasCasa, EMPRESAS, faltaVaga, GRINGAS, pagaVaga, salario, trilha, util, type CargoId, type Chip, type Convite, type CursoId, type Pid, type State, type Vaga, type Via } from './state';
 
 export type Traje = 'social' | 'livre';
@@ -49,13 +50,14 @@ export function forca(s: State): { pts: number; linhas: [string, string, number,
     ['Projetos', bons ? `${bons} no ar com nota 5 ou mais` : 'Publique um projeto com nota 5 ou mais', Math.min(25, bons * 6), 25],
     ['Experiência', emp ? `${emp} ${emp > 1 ? 'empregos' : 'emprego'} na carteira` : 'Nenhum emprego ainda', Math.min(25, emp * 6 + Math.floor(tempo / 6)), 25],
     ['Estudos', est ? `${est} no YouTuto` : 'Aprenda alguma coisa no YouTuto', Math.min(20, est * 2), 20],
+    ['DogHub', perfilDog(s).pts ? `perfil de ${perfilDog(s).nome}` : 'Publique, programe e ajude projetos dos outros', Math.round(perfilDog(s).pts / 10), 10],
   ];
-  return { pts: linhas.reduce((a, l) => a + l[2], 0), linhas };
+  return { pts: Math.min(100, linhas.reduce((a, l) => a + l[2], 0)), linhas };
 }
 export function perfil(s: State): { pts: number; linhas: [string, string, number, number][] } {
   const f = forca(s), r = s.rede!, con = Math.min(25, Math.floor(r.conexoes / 14)), txt = Math.min(15, r.textos * 2);
   const linhas: [string, string, number, number][] = [...f.linhas.map(([a, b, c, d]): [string, string, number, number] => [a, b, Math.round(c * .6), Math.round(d * .6)]), ['Conexões', `${r.conexoes} pessoas na sua rede`, con, 25], ['Textões', r.textos ? `${r.textos} ${r.textos > 1 ? 'publicados' : 'publicado'}` : 'Escreva sobre qualquer coisa. Qualquer uma', txt, 15]];
-  return { pts: linhas.reduce((a, l) => a + l[2], 0), linhas };
+  return { pts: Math.min(100, linhas.reduce((a, l) => a + l[2], 0)), linhas };
 }
 export const nomeForca = (p: number) => (p >= 75 ? 'Disputado a tapa' : p >= 50 ? 'Chama atenção' : p >= 28 ? 'Honesto' : 'Começando');
 export function titulo(s: State) { const c = s.emprego ? CARGOS[s.emprego.cargo].nome : s.matriculas.length ? 'Estudante' : 'Em busca de novos desafios'; return `${c} | ${s.empresa ? '‹Fundador|Fundadora› da ' + s.empresa : trilha(s) === 'ti' ? '‹Apaixonado|Apaixonada› por cabos' : '‹Apaixonado|Apaixonada› por tecnologia'} | Pessoa do ${s.pet.nome}`; }

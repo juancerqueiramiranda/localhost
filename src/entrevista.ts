@@ -1,4 +1,5 @@
 // Tudo o que o jogador vê ao procurar emprego: Vagou, LinkedOut, recepção e entrevista.
+import { perfilDog } from './dog';
 import { retrato } from './art';
 import * as E from './empregos';
 import * as R from './state';
@@ -35,7 +36,7 @@ export async function entrevista(s: State, c: Pick<Convite, 'v' | 'via' | 'pula'
   if (await fala(v.empresa, `${K.nome}, ${R.reais(R.pagaVaga(s, v))} por mês${mudaPais(s, v) ? ', morando ' + lugar(v) : v.remoto ? ', trabalhando de casa' : ''}. ${mudaPais(s, v) ? 'Lá fora, a moradia custa o dobro e você vende o seu veículo antes de ir. ' : ''}${c.pula ? `${c.por} falou muito bem de você, então vamos direto para o teste.` : online ? 'A chamada de vídeo já abriu. Sorria.' : 'Primeiro uma conversa com o RH, depois o teste.'}`, [{ t: 'Começar a entrevista', sub: c.pula ? 'Só o teste, 1h' : 'Conversa e teste, 2h' }, { t: 'Agora não' }], cara) !== 0) return false;
   s.convites = s.convites!.filter(x => !(x.v.empresa === v.empresa && x.v.cargo === v.cargo)); s.h += c.pula ? 1 : 2; s.hoje.vagas.push(v.id);
   if (!c.pula) {
-    const r = online ? { pts: 0, t: '' } : E.roupa(s, E.FIRMAS[v.empresa]?.traje || 'livre'); let antes = online ? '' : r.pts >= 2 ? 'Que elegância! Vamos lá. ' : r.pts < 0 ? 'Hm. Roupa... corajosa. Vamos lá. ' : ''; pontos = (s.attr.comunicacao >= 5 ? 1 : 0) + Math.max(-1, Math.min(1, r.pts - (r.pts > 1 ? 1 : 0)));
+    const r = online ? { pts: 0, t: '' } : E.roupa(s, E.FIRMAS[v.empresa]?.traje || 'livre'); let antes = online ? '' : r.pts >= 2 ? 'Que elegância! Vamos lá. ' : r.pts < 0 ? 'Hm. Roupa... corajosa. Vamos lá. ' : ''; const dog = K.trilha !== 'outro' ? perfilDog(s) : null; if (dog && dog.pts >= 40) antes += `Vi o seu DogHub antes de você chegar. ${dog.nome}, é? O time técnico gostou. `; pontos = (dog && dog.pts >= 40 ? 1 : 0) + (s.attr.comunicacao >= 5 ? 1 : 0) + Math.max(-1, Math.min(1, r.pts - (r.pts > 1 ? 1 : 0)));
     for (const [q, ops] of embaralha(RH).slice(0, 2)) { const l = embaralha(ops), i = await fala('RH, ' + v.empresa, antes + q, l.map(o => ({ t: o[0] })), cara); pontos += l[i][1]; antes = l[i][2] + ' '; }
     const bom = s.attr.comunicacao >= 4, i = await fala('RH, ' + v.empresa, antes + DINHEIRO, [{ t: 'O valor da vaga está ótimo' }, { t: 'Um pouco mais, e explico o porquê', sub: bom ? 'Pode render 8% a mais' : `Comunicação 4 (você tem ${s.attr.comunicacao})`, dis: !bom }, { t: 'Qualquer coisa serve', sub: 'Mais fácil de passar, paga 7% a menos' }], cara);
     if (i === 0) pontos++; if (i === 1 && Math.random() < .5 + s.attr.comunicacao * .05) { pontos++; v.mult *= 1.08; } if (i === 2) { pontos += 2; v.mult *= .93; }

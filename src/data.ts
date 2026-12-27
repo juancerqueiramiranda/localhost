@@ -116,6 +116,13 @@ export const EVENTOS: Evento[] = [
   { id: 'vazamento', onde: 'casa', quem: 'eu', se: s => s.produtos.reduce((a, p) => a + p.usuarios, 0) > 3000 && s.h >= 14, t: () => 'Alguém avisou por mensagem: seu servidor está com uma porta aberta e dá para ver o e-mail dos usuários.', ops: [
     { t: 'Corrigir agora e avisar todo mundo', mini: 'bug', r: (s, n) => n >= 2 ? { t: 'Corrigido e explicado com transparência. As pessoas elogiam sua postura.', d: { seguidores: 250, exp: 60, energia: -10 } } : { t: 'Demorou a noite toda, mas você avisou os usuários. Foi o certo a fazer.', d: { estresse: 14, energia: -15, exp: 30 } } },
     { t: 'Fechar a porta e torcer', r: () => ({ t: 'Descobriram. A internet lembra de tudo.', d: { seguidores: -300, estresse: 12 } }) }] },
+  { id: 'copiado', onde: 'casa', quem: 'eu', se: s => s.h >= 14 && s.produtos.some(p => (p.oss || 0) >= 150), t: s => { const p = s.produtos.reduce((a, b) => ((b.oss || 0) > (a.oss || 0) ? b : a)); return `Alguém copiou ${p.nome} inteiro no DogHub, trocou o nome para "${p.nome} 2: O Original" e já tem gente elogiando.`; }, ops: [
+    { t: 'Mandar um pull request para a cópia', r: () => ({ t: 'Você corrigiu um bug da cópia, com educação e o seu nome nos créditos. A pessoa pediu desculpas e virou fã.', d: { seguidores: 60, exp: 25 } }) },
+    { t: 'Pedir os créditos, com jeito', req: ['comunicacao', 5], r: () => ({ t: 'A cópia ganhou um "inspirado em", e o seu perfil ganhou visitas.', d: { seguidores: 90, estresse: -3 } }) },
+    { t: 'Reclamar em caixa alta', r: () => ({ t: 'A internet escolheu um lado. Depois escolheu o outro. Você perdeu a tarde.', d: { estresse: 8, seguidores: 20 } }) }] },
+  { id: 'sequencia', onde: 'casa', quem: 'mae', se: s => (s.dog?.rec || 0) >= 10 && s.h >= 15, t: () => 'Dez dias seguidos nesse computador? Vi o seu quadradinho no tal do DogHub. Está lindo, mas quadradinho não abraça ninguém.', ops: [
+    { t: 'Tirar a noite de folga', r: () => ({ t: 'Você descansou. O quadro ganhou um espaço em branco, e ele também ficou bonito.', d: { estresse: -14, energia: 10 } }) },
+    { t: 'Mostrar o quadro para ela', r: () => ({ t: 'Ela pediu para imprimir e colar na geladeira.', d: { estresse: -7, exp: 15 } }) }] },
   { id: 'enguicou', onde: 'casa', quem: 'eu', se: s => s.carro >= 1 && s.h >= 15, t: () => 'Seu veículo começou a fazer um barulho. "Tec tec tec." Você já tentou desligar e ligar.', ops: [
     { t: 'Levar na oficina', r: () => ({ t: 'Era uma tampinha solta. A tampinha custa R$ 180.', d: { grana: -180 } }) },
     { t: 'Procurar um tutorial', req: ['logica', 6], r: () => ({ t: 'Você depurou um motor. O mecânico da rua te cumprimentou com respeito.', d: { exp: 40, estresse: -5 } }) },

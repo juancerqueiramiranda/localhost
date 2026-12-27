@@ -22,6 +22,8 @@ import { namorar } from './contatos';
 import { quer } from './lacos';
 import { caixaDeEntrada, recepcao, vagaPadaria } from './entrevista';
 import { doCentro } from './empregos';
+import * as D from './dog';
+import { abrirAba, doghubPc, pendentes } from './doghub';
 import { Mundo, NPCS, TURING, type Alvo } from './world';
 import { falaUni, ouvinte } from './uni';
 import { sigla, universidade } from './campus';
@@ -158,6 +160,15 @@ async function publicar() {
   const n = await jogoFlow(s, ['Build', 'Testes', 'Deploy'], -1); const { p, c } = R.lancar(s, n); chips(c); som('nivel'); hud(s);
   await painel(`${p.nome} está no ar!`, (c, fim) => c.append(el('p.notona', {}, el('b', {}, p.nota.toFixed(1).replace('.', ',')), ' de 10'), barra(p.nota * 10, p.nota >= 6 ? 'agua' : 'amor', 'Nota'), el('p', {}, `${p.usuarios.toLocaleString('pt-BR')} pessoas já estão usando. Rende ${R.reais(R.rendaDia(p))} por dia.`), el('ul.resumo', {}, ...p.motivos.map(m => el('li' + (m[0] === '-' ? '.ruim' : ''), {}, m.slice(2)))), ...CRITICAS(p).map(t => el('blockquote', {}, t)), botao('Comemorar', () => fim(), 'forte')), false);
 }
+/** DogHub no computador: cada tarefa de código abre um minigame e volta para a mesma aba. */
+async function dogNoPc() {
+  for (;;) {
+    const a = await doghubPc(s, pos); if (!a) return; if (await cansou()) return;
+    const A = a.k === 'pr' ? D.ABERTOS[a.r] : a.k === 'ajuste' ? D.ABERTOS[a.pr.r] : null, bug = a.k === 'issue' && D.ISSUES[a.m].k === 'bug';
+    const n = await esforco(bug ? 'bug' : a.k === 'ajuste' ? 'ordem' : A && A.dif % 2 ? 'bug' : 'flow', A ? A.nome : D.ISSUES[(a as { m: number }).m].t, bug || A ? 'logica' : 'foco'); if (n === null) continue;
+    chips(a.k === 'issue' ? D.resolver(s, a.p, a.m, a.d, n) : a.k === 'pr' ? D.enviarPR(s, a.r, a.t, n) : D.ajustarPR(s, a.pr, n)); som(n ? 'certo' : 'errado'); pos.atualiza(); if (s.h >= 26) return;
+  }
+}
 async function computador() {
   const d = s.dev, T = d && R.TIPOS[d.tipo], pronto = d && d.prog >= T!.alvo, o: [Escolha, () => Promise<unknown>][] = [];
   if (s.emprego?.remoto && s.emprego.desde <= s.dia && R.util(s.dia) && s.hoje.tickets < R.tarefas(s)) o.push([{ t: 'Trabalhar para a ' + s.emprego.empresa, sub: `Tarefa ${s.hoje.tickets + 1} de ${R.tarefas(s)}, ${R.duraTicket(s)}h` }, trabalho]);
@@ -168,6 +179,7 @@ async function computador() {
   const comBug = [...(d ? [d] : []), ...s.produtos].filter(p => p.bugs > 0);
   if (comBug.length) o.push([{ t: 'Corrigir bugs', sub: '2h' }, async () => { if (await cansou()) return; const l = comBug.slice(-6), i = l.length === 1 ? 0 : await fala('Corrigir qual?', '', l.map(p => ({ t: p.nome, sub: p.bugs + ' bugs' })), null, true); if (i < 0) return; const n = await esforco('bug', l[i].nome, 'logica'); if (n !== null) chips(R.corrigir(s, l[i], n)); }]);
   if (s.produtos.length) o.push([{ t: 'Lançar uma atualização', sub: 'Traz usuários de volta, 2h' }, async () => { if (await cansou()) return; const l = [...s.produtos].sort((a, b) => b.usuarios - a.usuarios).slice(0, 6), i = await fala('Atualizar qual?', '', l.map(p => ({ t: p.nome, sub: `${p.usuarios.toLocaleString('pt-BR')} usuários, última há ${s.dia - p.upd} dias` })), null, true); if (i < 0) return; const n = await esforco('flow', l[i].nome, 'foco'); if (n !== null) chips(R.atualizar(s, l[i], n)); }]);
+  { const k = pendentes(s); o.push([{ t: 'Abrir o DogHub', sub: k ? `${k} ${k === 1 ? 'pendência' : 'pendências'}: issues e pull requests` : 'Seus repositórios, issues e projetos dos outros' }, () => { abrirAba(k ? (D.abertas(s).length ? 'issues' : 'contribuir') : 'perfil'); return dogNoPc(); }]); }
   o.push([{ t: 'Fazer um freela', sub: s.hoje.freela ? 'Só um por dia' : 'Dinheiro na hora, 3h', dis: s.hoje.freela }, async () => { if (await cansou()) return; const n = await esforco(Math.random() < .5 ? 'ordem' : 'bug', 'Cliente com pressa', 'comunicacao'); if (n !== null) { som('grana'); chips(R.freela(s, n)); } }]);
   if (!s.emprego) o.push([{ t: 'Procurar emprego', sub: 'Abre o Vagou. O LinkedOut fica no celular, e as empresas, no Centro' }, () => abrirCel('vagas')]);
   if (s.emprego?.remoto) { const ja = s.hoje.papo.includes('promo'); o.push([{ t: 'Chamar a liderança para falar de promoção', sub: ja ? 'Vocês já conversaram hoje' : `Desempenho ${s.desempenho}`, dis: ja }, async () => { s.hoje.papo.push('promo'); await promocao('Liderança, com a câmera travada', CARAS.recrutador!); }]); }
