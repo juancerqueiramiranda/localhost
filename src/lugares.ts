@@ -3,6 +3,7 @@ import { portico } from './campus';
 import type { State } from './state';
 import { bicho, carro, melancia, moveis } from './coisas';
 import { pessoa } from './gente';
+import { CORES } from './empresa';
 import { doCentro, FIRMAS, hash, type Firma } from './empregos';
 import { canvas, cla, esc, folhas, madeira, mix, Px, rgb, ruido, sprite, TINTA } from './px';
 
@@ -146,12 +147,13 @@ export function rua(s: State) {
   });
 }
 /** O Centro: um prédio para cada empresa, com a recepção aberta em horário comercial. */
-export interface Lote { e: string; x: number; w: number; porta: number }
-export function lotes(s: State): { W: number; l: Lote[] } { let x = 34; const l = doCentro(s).map(e => { const w = LARG[FIRMAS[e].jeito], o = { e, x, w, porta: Math.floor((x + w / 2) / 32) }; x += w + 18; return o; }); return { W: Math.ceil((x + 20) / 32), l }; }
+export interface Lote { e: string; /** Posição na lista de empresas da cidade. -1 é a sede de quem joga. */ i: number; x: number; w: number; porta: number }
+const minhaFachada = (s: State): Firma => { const C = CORES[s.firma!.cor] || CORES[0]; return { traje: 'livre', cor: s.firma!.sede > 1 ? mix(C.c, '#dfe8f2', .45) : C.parede, placa: C.c, jeito: s.firma!.sede > 1 ? 'vidro' : 'tijolo', ramo: '', oi: '' }; };
+export function lotes(s: State): { W: number; l: Lote[] } { let x = 34; const l = doCentro(s).map((e, i) => ({ e, i })); if (s.firma?.sede) l.splice(Math.floor(l.length / 2), 0, { e: s.empresa, i: -1 }); const m = l.map(({ e, i }) => { const w = LARG[(i < 0 ? minhaFachada(s) : FIRMAS[e]).jeito], o = { e, i, x, w, porta: Math.floor((x + w / 2) / 32) }; x += w + 18; return o; }); return { W: Math.ceil((x + 20) / 32), l: m }; }
 const LARG: Record<Firma['jeito'], number> = { vidro: 186, tijolo: 200, coluna: 232, hospital: 236, colegio: 230, galpao: 214 };
 /** Cada prédio é desenhado com a porta no meio e o nome bem grande em cima dela. */
-function predio(e: string, n: boolean) {
-  const F = FIRMAS[e], w = LARG[F.jeito], m = w / 2, c = canvas(w + 6, 166), x = c.getContext('2d')!, ac = (i: number, j: number) => n && ruido(i, j, Math.floor(hash(e) * 50)) > .42;
+function predio(e: string, n: boolean, F: Firma) {
+  const w = LARG[F.jeito], m = w / 2, c = canvas(w + 6, 166), x = c.getContext('2d')!, ac = (i: number, j: number) => n && ruido(i, j, Math.floor(hash(e) * 50)) > .42;
   x.drawImage(sprite(w + 4, 162, p => {
     const porta = (cor: string, larg = 46) => { p.cx(cor, m - larg / 2, 112, larg, 48); p.g(n ? '#ffe0a0' : '#8fcbdc', m - larg / 2 + 4, 116, larg / 2 - 6, 42); p.g(n ? '#ffe0a0' : '#8fcbdc', m + 2, 116, larg / 2 - 6, 42); p.g('#d8f2f5', m - larg / 2 + 7, 119, 3, 22, .7); p.g('#d8f2f5', m + 5, 119, 3, 22, .7); p.f('#f4c542', f => f.r(m - 6, 134, 2, 9).r(m + 4, 134, 2, 9)); p.cx('#c2b5a3', m - larg / 2 - 9, 157, larg + 18, 4); };
     const placa = (y = 84) => { p.cx(F.placa, 14, y, w - 28, 24); }, vidro = (X: number, Y: number, l: number, h: number, a: boolean) => { p.g(a ? '#ffd98a' : '#7fb8cf', X, Y, l, h); p.g(a ? '#fff0c4' : '#b9e0ea', X, Y, l, Math.ceil(h * .3)); if (!a) for (let k = 0; k < h - 2; k++) p.g('#e4f5f7', X + l * .7 - k * .6, Y + 1 + k, 2, 1, .55); };
@@ -174,8 +176,8 @@ function predio(e: string, n: boolean) {
   }), 0, 0); letreiro(x, e, m + 1, 85, ['#fff3dc', '#f4c542', '#f0c23c'].includes(F.placa) ? '#c2262d' : '#fff3dc', w - 40, 26); return c;
 }
 export function centro(s: State) {
-  return guarda('c' + [HORA(s.h), s.pais].join('|'), () => {
-    const { W, l } = lotes(s), n = HORA(s.h) === 'noite', p = cenario(s, W, [Math.round(W * 7), Math.round(W * 23)], [W * 4, W * 15, W * 27]), c = p.tela(), x = c.getContext('2d')!; for (const o of l) x.drawImage(predio(o.e, n), o.x, 2);
+  return guarda('c' + [HORA(s.h), s.pais, s.firma?.sede ? s.empresa + s.firma.sede + s.firma.cor : ''].join('|'), () => {
+    const { W, l } = lotes(s), n = HORA(s.h) === 'noite', p = cenario(s, W, [Math.round(W * 7), Math.round(W * 23)], [W * 4, W * 15, W * 27]), c = p.tela(), x = c.getContext('2d')!; for (const o of l) x.drawImage(predio(o.e, n, o.i < 0 ? minhaFachada(s) : FIRMAS[o.e]), o.x, 2);
     if (PAISES[s.pais || 'br'].neve) { x.fillStyle = '#ffffff'; for (const o of l) for (let i = 0; i < o.w; i++) x.fillRect(o.x + i, 162, 1, 2 + Math.round(ruido(i >> 2, o.x) * 3)); } return c;
   });
 }
@@ -217,6 +219,7 @@ const icones: Record<string, (p: Px) => void> = {
     p.f('#fff3dc', f => f.c(8, 11, 7, 6, 1).c(17, 11, 7, 6, 1)); p.g(TINTA, 15, 13, 2, 1); p.g(TINTA, 11, 13, 2, 3); p.g(TINTA, 20, 13, 2, 3); p.f(TINTA, f => f.e(16, 19, 2.2, 1.6), { plano: true }); p.g(TINTA, 16, 21, 1, 2); p.f('#f08a7a', f => f.r(15, 23, 3, 4), { sombra: 0 });
   },
   banco: p => { p.f('#fff3dc', f => f.g([2, 12, 16, 3, 30, 12])); for (const x of [5, 11, 18, 24]) p.f('#fff3dc', f => f.r(x, 14, 4, 11)); p.f('#fff3dc', f => f.r(3, 26, 26, 4)); p.g('#6a3fa0', 14, 8, 4, 3); },
+  firma: p => { p.f('#fff3dc', f => f.r(6, 4, 14, 26).r(20, 13, 8, 17)); for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) p.g('#2f6fb0', 9 + i * 5, 7 + j * 5, 3, 3); for (let j = 0; j < 2; j++) p.g('#f4b942', 22, 16 + j * 5, 4, 3); p.f('#c2383f', f => f.r(11, 25, 5, 5)); },
   perfil: p => { p.f('#fff3dc', f => f.e(16, 10, 6.4, 6.4)); p.f('#fff3dc', f => f.c(5, 19, 22, 11, 4)); },
   estilo: p => { p.f('#fff3dc', f => f.g([9, 4, 23, 4, 31, 11, 27, 16, 23, 13, 23, 29, 9, 29, 9, 13, 5, 16, 1, 11])); p.f(TINTA, f => f.e(16, 3, 4, 3), { plano: true }); melancia(p, 13, 14); },
   metas: p => { p.f('#f4b942', f => f.g([8, 3, 24, 3, 22, 16, 17, 20, 15, 20, 10, 16])); p.f('#f4b942', f => f.e(6, 8, 4.4, 4.4).e(6, 8, 2.4, 2.4, 0).e(26, 8, 4.4, 4.4).e(26, 8, 2.4, 2.4, 0)); p.f('#f4b942', f => f.r(14, 20, 5, 4)); p.f('#fff3dc', f => f.r(9, 24, 15, 5)); },

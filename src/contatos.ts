@@ -4,6 +4,7 @@ import { NOMES_FILHOS, PAPOS, quem } from './data';
 import { combinar, ocupada } from './encontros';
 import { agora, impede, TRAMPOS, agendaPais } from './rotina';
 import * as R from './state';
+import { abrirFirma } from './empresa';
 import { EFEITOS, carreiraDe, pessoaDe } from './amor';
 import { EFSOCIO, favor, lacos, MAXSOCIOS, nomeQuer, papel, quer, socio } from './lacos';
 import type { Look, Pid, State } from './state';
@@ -57,8 +58,8 @@ function sociedade(s: State, p: Pid, { a, pos, fim }: Ctx): HTMLElement[] {
   const P = quem(s, p), [cargo, ef] = papel(s, p), nova = !s.empresa, custo = 2500, sou = socio(s, p), n = s.socios!.length;
   if (sou) return [el('p', {}, `${cargo} na ${s.empresa}. ${EFSOCIO[ef]}`), botao('Desfazer a sociedade', async () => { fim(); if (await fala('Desfazer a sociedade?', `${P.nome} sai da ${s.empresa}. A parte dos lucros volta para você, e a amizade fica abalada.`, [{ t: 'Continuar com a sociedade' }, { t: 'Desfazer' }], P.look) === 1) { s.socios = s.socios!.filter(x => x.p !== p); chips([afeto(s, p, -15), ...R.aplica(s, { estresse: 8 })]); } pos.atualiza(); }, 'op')];
   const falta = a < 50 ? 'com 50%' : n >= MAXSOCIOS ? 'a sociedade já está completa' : nova && s.nivel < 6 ? 'no nível 6' : nova && s.grana < custo ? R.reais(custo) : '';
-  return [el('p', {}, `${P.nome} cuidaria de: ${cargo.toLowerCase()}. ${EFSOCIO[ef]} Em troca, fica com 10% do que seus produtos rendem.`), botao((nova ? 'Abrir uma empresa em sociedade' : `Propor sociedade na ${s.empresa}`) + (falta ? ` (${falta})` : nova ? ` (${R.reais(custo)})` : ''), async () => {
-    fim(); if (nova) { const v = await painel('Nossa empresa', (c, f) => { const pad = `${s.nome} & ${P.nome}`.slice(0, 20), i = el('input', { id: 'nomeemp', maxlength: 20, value: pad, autocomplete: 'off' }) as HTMLInputElement; c.append(el('p', {}, `Você e ${P.nome} dividem o registro. A sua metade sai por ${R.reais(custo)}.`), el('label', { for: 'nomeemp' }, 'Nome da empresa'), i, botao('Registrar', () => f(i.value.trim() || pad), 'forte')); }); if (typeof v !== 'string') return pos.atualiza(); s.empresa = v; chips(R.aplica(s, { grana: -custo })); }
+  return [el('p', {}, `${P.nome} cuidaria de: ${cargo.toLowerCase()}. ${EFSOCIO[ef]} Em troca, fica com 10% do que os produtos da empresa rendem. O que os clientes pagam é todo da empresa.`), botao((nova ? 'Abrir uma empresa em sociedade' : `Propor sociedade na ${s.empresa}`) + (falta ? ` (${falta})` : nova ? ` (${R.reais(custo)})` : ''), async () => {
+    fim(); if (nova) { const v = await painel('Nossa empresa', (c, f) => { const pad = `${s.nome} & ${P.nome}`.slice(0, 20), i = el('input', { id: 'nomeemp', maxlength: 20, value: pad, autocomplete: 'off' }) as HTMLInputElement; c.append(el('p', {}, `Você e ${P.nome} dividem o registro. A sua metade sai por ${R.reais(custo)}.`), el('label', { for: 'nomeemp' }, 'Nome da empresa'), i, botao('Registrar', () => f(i.value.trim() || pad), 'forte')); }); if (typeof v !== 'string') return pos.atualiza(); abrirFirma(s, v); chips(R.aplica(s, { grana: -custo })); }
     s.socios!.push({ p, ef }); som('nivel'); chips([afeto(s, p, 6), ...R.aplica(s, { exp: 80 })]); await aviso(P.nome, `"Fechado. Eu cuido de ${cargo.toLowerCase()}, você cuida do código, e ninguém cuida do café." Bem-vinda ao mundo, ${s.empresa}.`, P.look); pos.atualiza();
   }, 'forte', !!falta)];
 }

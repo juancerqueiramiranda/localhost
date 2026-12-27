@@ -7,6 +7,7 @@ import { ITENS, pontosEstilo, type Veste } from './estilo';
 import { carreiraDe, criadas, CURSOSAMOR, pessoaDe, rendaPar, type Amor } from './amor';
 import type { Trampo } from './rotina';
 import { adotar, commitar, noite, novoDog, ossinhos, type Dog } from './dog';
+import { adotaFirma, assina, custoFirma, noiteFirma, type Firma } from './empresa';
 export interface Look { pele: number; cabelo: number; cor: number; camisa: number; oculos: boolean; barba?: number; corpo?: number; cilios?: boolean; batom?: number; veste?: Veste }
 export type Sexo = 'f' | 'm';
 export type EfSocio = 'produto' | 'vendas' | 'publico' | 'ritmo' | 'cuidado';
@@ -17,13 +18,14 @@ export type Msg = [0 | 1 | 2, string, number, number, string?];
 export interface Conversa { /** De qual empresa ou curso é este grupo. */ g?: string; m: Msg[]; n?: number; q?: string; v?: string[] }
 export interface State {
   /** Perfil no DogHub: dias com código e contribuições. */ dog?: Dog;
+  /** A sua empresa: reputação, pedidos, contratos e sede. O nome fica em empresa, e a equipe, em equipe. */ firma?: Firma;
   /** Em local 'escola': verdadeiro no campus da universidade, falso no Instituto Ada. */ uni?: boolean;
   gente?: Amor[]; zap?: Record<string, Conversa>; passeio?: Passeio | null; yt?: { vistos: Record<string, number>; insc: string[]; canal?: { nome: string; inscritos: number; videos: { t: string; v: number; d: number }[] } };
   antigos?: { n: number; receita: number };
   curriculos?: Curriculo[]; convites?: Convite[]; rede?: { conexoes: number; textos: number; feed: Post[] };
   sexo?: Sexo; socios?: { p: Pid; ef: EfSocio }[]; bebeLook?: Look; bebeModo?: 'espera' | 'adocao';
   v: 2; nome: string; look: Look; origem: Origem; defeito: Defeito; attr: Record<Attr, number>;
-  dia: number; h: number; local: 'casa' | 'escritorio' | 'rua' | 'escola' | 'centro' | 'pais' | 'passeio';
+  dia: number; h: number; local: 'casa' | 'escritorio' | 'rua' | 'escola' | 'centro' | 'pais' | 'passeio' | 'sede';
   energia: number; estresse: number; grana: number; desempenho: number; nivel: number; exp: number;
   emprego: Emprego | null;
   idade0: number; comeco: string; matriculas: Matricula[]; diplomas: string[]; familia: { mae: Look; pai: Look; tmae?: Trampo; tpai?: Trampo }; pet: Pet; amor: Amor | null; jogos: string[]; recordes: Record<string, number>;
@@ -178,6 +180,9 @@ export const AJUDANTES: { id: string; nome: string; desc: string; mes: number; p
   { id: 'nina', nome: 'Nina', desc: 'Estagiária. Aprende rápido e pergunta mais rápido ainda.', mes: 900, pts: 6, bugs: 1 },
   { id: 'davi', nome: 'Davi', desc: 'Largou o emprego e trouxe a pipoca.', mes: 2400, pts: 12, bugs: 0 },
   { id: 'caio', nome: 'Caio', desc: 'Aceitou trabalhar com você. Vai reescrever tudo.', mes: 4500, pts: 22, bugs: 0 },
+  { id: 'iris', nome: 'Íris', desc: 'Design. O cliente gosta mais do resultado: +0,5 na nota dele.', mes: 1900, pts: 9, bugs: 0 },
+  { id: 'elias', nome: 'Elias', desc: 'Vendas. Traz mais clientes, e eles pagam 10% a mais.', mes: 2000, pts: 0, bugs: 0 },
+  { id: 'sol', nome: 'Sol', desc: 'Suporte. Resolve um bug por noite nos seus produtos no ar.', mes: 1500, pts: 4, bugs: 0 },
 ];
 const SEMANA = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
 
@@ -313,6 +318,8 @@ const erro = (s: State, stars: number, n: number) => (stars === 0 ? n * (s.defei
 const gasto = (s: State, n: number) => -Math.max(4, n - s.setup.cadeira * 1.5);
 const tensao = (s: State, n: number) => Math.max(0, n - s.setup.headset);
 
+/** O que uma sessão de projeto cansa. */
+export const gastoProjeto = (s: State, stars: number): Delta => ({ energia: gasto(s, 12), estresse: tensao(s, 3) + erro(s, stars, 4) });
 export const tarefas = (s: State) => cargoDe(s)?.tarefas ?? 0;
 export const duraTicket = (s: State) => (nivel(s, 'back') >= 3 ? 2 : 3);
 export function trabalhar(s: State, stars: number) {
@@ -333,7 +340,7 @@ export function pedirPromocao(s: State): { ok: boolean; t: string } {
 export function criarProduto(s: State, nome: string, tipo: Tipo, tema: string, foco: Foco, monet: Monet) {
   s.dev = { id: ++s.ideias, nome: nome.trim() || TEMAS[tema] + ' ' + s.ideias, tipo, tema, foco, monet, prog: 0, bugs: 0, soma: 0, sess: 0, lancado: 0, nota: 0, usuarios: 0, receita: 0, upd: 0, motivos: [] };
 }
-const multProjeto = (s: State) => 1 + s.setup.pc * .15 + s.setup.teclado * .05 + (nivel(s, 'front') >= 1 ? .15 : 0) + (nivel(s, 'jogos') >= 3 ? .25 : 0) + (s.h >= 22 ? .25 : 0) + (s.defeito === 'noturno' && s.h >= 20 ? .25 : 0);
+export const multProjeto = (s: State) => 1 + (s.local === 'sede' ? .2 : 0) + s.setup.pc * .15 + s.setup.teclado * .05 + (nivel(s, 'front') >= 1 ? .15 : 0) + (nivel(s, 'jogos') >= 3 ? .25 : 0) + (s.h >= 22 ? .25 : 0) + (s.defeito === 'noturno' && s.h >= 20 ? .25 : 0);
 export const duraProjeto = (s: State) => 2 + (s.defeito === 'procrastinacao' && !s.hoje.projeto ? 1 : 0);
 export function programar(s: State, stars: number) {
   const noite = s.h >= 22, p = s.dev!, m = multProjeto(s), travou = s.setup.pc === 0 && Math.random() < .2;
@@ -366,9 +373,9 @@ export const temSocio = (s: State, ef: EfSocio) => !!s.socios?.some(x => x.ef ==
 export function lancar(s: State, stars: number) {
   const p = s.dev!; s.h += 2; p.bugs += 3 - stars; Object.assign(p, avaliar(s, p)); if (temSocio(s, 'produto')) p.nota = Math.min(10, Math.round((p.nota + .5) * 10) / 10); p.lancado = p.upd = s.dia; commitar(s, 2);
   p.usuarios = Math.round(TIPOS[p.tipo].base * (p.nota / 5) ** 2.4 * MONETS[p.monet].users * (1 + Math.sqrt(s.seguidores) / 70) + s.seguidores * .01); if (temSocio(s, 'publico')) p.usuarios = Math.round(p.usuarios * 1.2);
-  p.oss = Math.round(p.usuarios * .02 * (p.nota / 5) ** 2 + s.seguidores * .002); s.produtos.push(p); s.dev = null;
+  const rep = assina(s, p); p.oss = Math.round(p.usuarios * .02 * (p.nota / 5) ** 2 + s.seguidores * .002); s.produtos.push(p); s.dev = null;
   const c = aplica(s, { exp: p.nota * 18, seguidores: p.nota * p.nota * .6 * (1 + Math.sqrt(s.seguidores) / 60), energia: -8, estresse: p.nota >= 6 ? -8 : 4 });
-  c.unshift({ t: `+${p.usuarios.toLocaleString('pt-BR')} usuários`, bom: true });
+  if (rep) c.unshift(rep); c.unshift({ t: `+${p.usuarios.toLocaleString('pt-BR')} usuários`, bom: true });
   return { p, c };
 }
 export function atualizar(s: State, p: Produto, stars: number) {
@@ -411,7 +418,7 @@ export function atualizaSave(s: State): State {
   if (!s.sexo) { s.sexo = s.look.cilios && !s.look.barba ? 'f' : 'm'; s.flags.perguntaSexo = 1; for (const p of Object.keys(s.afeto)) s.flags['abre_' + p] = 1; }
   s.curriculos ??= []; s.convites ??= []; s.rede ??= { conexoes: Math.min(150, 9 + s.dia), textos: 0, feed: [] };
   s.gente ??= []; s.zap ??= {}; s.yt ??= { vistos: {}, insc: [] }; s.familia.tmae ??= 'hospital'; s.familia.tpai ??= 'onibus'; if (s.amor) { s.amor.idade0 ??= s.idade0; s.amor.rel ??= s.par === 'amor' ? 'namoro' : 'amigo'; } if (s.local === 'passeio' && !s.passeio) s.local = 'casa';
-  s.uni ??= s.local === 'escola' && s.h >= 14; s.socios ??= []; s.hoje.aulas ??= []; s.hoje.vagas ??= []; s.hoje.jogou ??= 0; adotar(s); return s;
+  s.uni ??= s.local === 'escola' && s.h >= 14; s.socios ??= []; s.hoje.aulas ??= []; s.hoje.vagas ??= []; s.hoje.jogou ??= 0; adotar(s); adotaFirma(s); return s;
 }
 /** Estilo aumenta o alcance dos posts e o valor das publis: +1% por ponto, até 60%. */
 export const bonusEstilo = (s: State) => Math.min(.6, pontosEstilo(s.look.veste) * .01);
@@ -445,7 +452,7 @@ export const contasMes = (s: State): [string, number][] => {
   if (s.carro >= 0 && CARROS[s.carro].mes) c.push(['Seguro e gasolina', CARROS[s.carro].mes]);
   if (s.filhos.length) c.push(['Filhos', s.filhos.length * 380]);
   for (const e of s.equipe) { const a = AJUDANTES.find(a => a.id === e)!; c.push(['Salário: ' + a.nome, a.mes]); }
-  return c;
+  c.push(...custoFirma(s)); return c;
 };
 /** Fecha o dia: sono, contas, usuários, família, e abre o próximo. */
 export function dormir(s: State): Linha[] {
@@ -472,7 +479,7 @@ export function dormir(s: State): Linha[] {
   l.push(...noite(s));
   for (const p of s.produtos.slice(0, -40)) if (p.motivos.length) p.motivos = []; // projeto antigo guarda a nota, não a explicação
   if (sai.length) l.push({ t: sai.length === 1 ? `${sai[0].nome} saiu do ar depois de uma vida longa. Fica no seu portfólio.` : `${sai.length} projetos antigos saíram do ar. Ficam no seu portfólio.`, bom: true });
-  if (s.dev && s.equipe.length) { let pts = 0; for (const e of s.equipe) { const a = AJUDANTES.find(a => a.id === e)!; pts += a.pts; s.dev.bugs += a.bugs; } s.dev.prog = Math.min(TIPOS[s.dev.tipo].alvo, s.dev.prog + pts); l.push({ t: `Sua equipe avançou ${s.dev.nome}.`, bom: true }); }
+  l.push(...noiteFirma(s));
   if (s.dev && temSocio(s, 'ritmo')) { s.dev.prog = Math.min(TIPOS[s.dev.tipo].alvo, s.dev.prog + 8); l.push({ t: `A sociedade rendeu: ${s.dev.nome} avançou durante a noite.`, bom: true }); }
   if (s.dia % 10 === 0) {
     if (s.emprego) { const parte = Math.min(1, Math.max(0, diasCasa(s)) / 10), sal = Math.max(0, Math.round(salario(s) * parte * (1 - Math.min(1, s.faltasCiclo * .12)))); if (sal) { aplica(s, { grana: sal }); l.push({ t: `Caiu o salário: ${reais(sal)}${s.emprego.dolar ? ', já convertido' : ''}.`, bom: true }); } }
@@ -484,7 +491,8 @@ export function dormir(s: State): Linha[] {
       s.divida++; aplica(s, { estresse: 12 });
       if (s.divida >= 2) {
         s.divida = 0;
-        if (s.carro > 0) { const v = revenda(s); s.carros = s.carros.filter(c => c !== s.carro); s.carro = -1; s.grana += v; l.push({ t: `Você vendeu o carro por ${reais(v)} para cobrir as dívidas.`, bom: false }); }
+        if (s.firma?.sede) { s.firma.sede = 0; s.grana += 2000; l.push({ t: 'Você devolveu a sala da sede para cobrir as dívidas. A equipe voltou a trabalhar de casa.', bom: false }); }
+        else if (s.carro > 0) { const v = revenda(s); s.carros = s.carros.filter(c => c !== s.carro); s.carro = -1; s.grana += v; l.push({ t: `Você vendeu o carro por ${reais(v)} para cobrir as dívidas.`, bom: false }); }
         else if (s.casa > 0) { s.casa--; s.grana += Math.round(CASAS[s.casa + 1].entrada * .5); l.push({ t: `Não deu para manter a casa. Mudança para: ${CASAS[s.casa].nome}.`, bom: false }); }
         if (s.grana < 0) { l.push({ t: `Seus pais cobriram ${reais(-s.grana)}. "Depois a gente vê isso, meu bem."`, bom: true }); s.grana = 0; }
       } else l.push({ t: 'Você ficou no vermelho. Mais um mês assim e vai ter que abrir mão de alguma coisa.', bom: false });
@@ -544,6 +552,9 @@ export const METAS: { id: string; t: string; ok: (s: State) => boolean; xp: numb
   { id: 'porta', t: 'Conseguir emprego na porta da empresa', ok: s => !!s.flags.naporta, xp: 120 },
   { id: 'rede', t: 'Ter 500 conexões no LinkedOut', ok: s => (s.rede?.conexoes || 0) >= 500, xp: 150 },
   { id: 'empresa', t: 'Abrir a própria empresa', ok: s => !!s.empresa, xp: 150 },
+  { id: 'cliente', t: 'Entregar um sistema para um cliente', ok: s => !!s.firma?.ent, xp: 120 },
+  { id: 'sede', t: 'Abrir a sede da empresa', ok: s => !!s.firma?.sede, xp: 250 },
+  { id: 'referencia', t: 'Virar referência da cidade', ok: s => (s.firma?.nv || 0) >= 5, xp: 500 },
   { id: 'lead', t: 'Virar tech lead', ok: s => s.emprego?.cargo === 'lead', xp: 300 },
   { id: 'estilo', t: 'Chegar a 30 pontos de estilo', ok: s => pontosEstilo(s.look.veste) >= 30, xp: 150 },
   { id: 'grife', t: 'Comprar uma peça de mais de R$ 10 mil', ok: s => s.armario.some(k => ITENS[k]?.preco >= 10000), xp: 200 },

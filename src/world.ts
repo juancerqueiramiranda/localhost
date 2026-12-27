@@ -9,6 +9,7 @@ import { cenaPasseio } from './passeio';
 import { PLANTACAMPUS } from './campus';
 import { comEstac, poeEstac } from './estac';
 import { caixa } from './remoto';
+import { cenaSede } from './sede';
 import { idade, RECREIO, trilha, util, type Look, type PidRua, type State } from './state';
 import { PAQUERAS, quem } from './data';
 import type { Pid } from './state';
@@ -91,10 +92,10 @@ export class Mundo extends Phaser.Scene {
   q2 = 1;
 
   montar(s: State, manter = false) {
-    const chave = [s.local, s.casa, s.pais, s.passeio?.lugar, s.local === 'escola' && s.uni].join('|'), velho = new Map([...this.gente].map(([k, g]) => [k, { tx: g.tx, ty: g.ty, k: g.a.k }] as const)), mesmo = manter && chave === this.chave; this.chave = chave; this.gente.clear(); this.muro = new Set(); this.pt = {}; this.salas = []; this.carros = [];
+    const chave = [s.local, s.local === 'sede' && s.firma?.sede, s.casa, s.pais, s.passeio?.lugar, s.local === 'escola' && s.uni].join('|'), velho = new Map([...this.gente].map(([k, g]) => [k, { tx: g.tx, ty: g.ty, k: g.a.k }] as const)), mesmo = manter && chave === this.chave; this.chave = chave; this.gente.clear(); this.muro = new Set(); this.pt = {}; this.salas = []; this.carros = [];
     this.topo = s.local === 'rua' || s.local === 'centro' ? 5 : 3; this.s = s; this.tweens.killAll(); this.children.removeAll(true); this.bloq.clear(); this.alvos = []; this.bichos = []; this.brilhos = []; this.caminho = []; this.destino = null; this.andando = false; this.n = 0; this.assentos = {}; this.comigo = null;
     this.tex('escuro', escuro()); this.fundo = this.add.tileSprite(0, 0, 10, 10, 'escuro').setOrigin(0).setDepth(-9999).setScale(.5);
-    const p: [number, number] = s.local === 'casa' || s.local === 'pais' ? this.casa(s) : s.local === 'escritorio' ? (trilha(s) === 'ti' ? this.suporte(s) : this.escritorio(s)) : s.local === 'escola' ? (faculdade(s) ? this.campus(s) : this.escola(s)) : s.local === 'centro' ? this.centro(s) : s.local === 'passeio' ? cenaPasseio(this, s) : this.rua(s);
+    const p: [number, number] = s.local === 'casa' || s.local === 'pais' ? this.casa(s) : s.local === 'escritorio' ? (trilha(s) === 'ti' ? this.suporte(s) : this.escritorio(s)) : s.local === 'escola' ? (faculdade(s) ? this.campus(s) : this.escola(s)) : s.local === 'centro' ? this.centro(s) : s.local === 'passeio' ? cenaPasseio(this, s) : s.local === 'sede' ? cenaSede(this, s) : this.rua(s);
     if (!manter || this.bloq.has(this.px + ',' + this.py) || this.px >= this.W || this.py >= this.H) [this.px, this.py] = p; this.acompanha(s);
     this.eu = this.ator('eu', visto(s), this.px, this.py); this.pe = this.chao(this.eu.s.x, this.eu.s.y - 1, 13, 5).setDepth(-700);
     this.acende();
@@ -284,7 +285,7 @@ export class Mundo extends Phaser.Scene {
   /** Centro: a avenida das empresas. Cada porta é uma recepção. */
   centro(s: State): [number, number] {
     const { W, l } = lotes(s), neve = PAISES[s.pais || 'br'].neve; this.W = W; this.H = 15; this.add.image(0, 0, this.tex('fundo', centro(s))).setOrigin(0).setDepth(-1000).setScale(.5); for (let y = 0; y < 5; y++) this.fecha(0, y, W, 1);
-    l.forEach((o, i) => { this.alvos.push({ id: 'emp' + i, nome: o.e, tx: o.porta, ty: 5, x: (o.x + o.w / 2) / 2, y: 50 }); this.glow((o.x + o.w / 2) / 2, 66, '#ffb45c', 1); });
+    l.forEach(o => { this.alvos.push({ id: o.i < 0 ? 'minhasede' : 'emp' + o.i, nome: o.i < 0 ? o.e + ' (sua sede)' : o.e, tx: o.porta, ty: 5, x: (o.x + o.w / 2) / 2, y: 50 }); this.glow((o.x + o.w / 2) / 2, 66, '#ffb45c', 1); });
     const px = Math.floor(W / 2) - 1; this.movel('ponto', px * 16 + 4, 110, undefined, ['ponto', 'Ponto de ônibus', px, 7]);
     if (s.carro >= 0) { const c = carro(s.carro), cx = (px - 9) * 16; this.poe('carro', c, cx, 130); this.fecha(px - 9, 7, Math.ceil(c.width / 32), 1); this.chao(cx + c.width / 4, 129, c.width / 2 + 4, 6); this.alvos.push({ id: 'carro', nome: 'Seu veículo', tx: px - 9, ty: 6, x: cx + c.width / 4, y: 128 - c.height / 2 }); }
     for (let i = 0, x = 3; x < W - 3; i++, x += 7) { const y = [13, 11, 14, 12][i % 4]; this.movel('arvore', x * 16 - 9, (y + 1) * 16 - 2, [x, y, 1, 1]); } for (let x = 6; x < W - 4; x += 14) { this.movel('banco', x * 16 + 2, 190, [x, 11, 2, 1]); this.poe('poste' + x, moveis.poste(s), (x + 3) * 16 + 4, 108); this.fecha(x + 3, 6, 1, 1); this.lampada((x + 3) * 16 + 10, 63, 108); }

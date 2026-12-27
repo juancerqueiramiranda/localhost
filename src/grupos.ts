@@ -1,5 +1,6 @@
 // Os grupos do Falaí: cada empresa, cada curso e a universidade têm o seu, com nome, gente e assunto próprios.
 import { CURSOS, type Conversa, type State } from './state';
+import { CORES } from './empresa';
 /** Assunto do dia no grupo: quem falou o quê, e o que dá para responder. Valor 5 também ajuda no trabalho ou na prova. */
 export interface Assunto { id: string; t: [string, string][]; ops: [string, number, string][]; se?: (s: State) => boolean }
 export interface Grupo { nome: string; gente: string; cor: string; oi: [string, string]; resp: string[]; l: Assunto[] }
@@ -138,17 +139,47 @@ const CURSO: Record<string, Grupo> = {
     a('fatura', [['Nando', 'chegou fatura de R$ 900 da nuvem'], ['Instrutora Cláudia', 'Você desligou a máquina?'], ['Nando', 'qual das oito?']], [['Abre um chamado pedindo perdão, funciona', 5, 'Nando: perdoaram!!! chorei no atendimento'], ['Agora você mora na nuvem', 3, 'Nando: o aluguel lá também é caro']]),
     a('sigla', [['Instrutora Cláudia', 'Decorem as 214 siglas até sexta'], ['Nando', 'S.O.S. é uma delas?']], [['Fiz cartões para estudar, compartilho', 5, 'Instrutora Cláudia: Que turma organizada. Que pessoa organizada.'], ['QUE?', 3, 'Nando: essa é a 87']]) ] },
 };
+/** O grupo da empresa de quem joga. Só fala quem está na equipe hoje, então cada assunto diz de quem precisa. */
+const na = (...q: string[]) => (s: State) => q.every(e => s.equipe.includes(e));
+const TIME: [string, string, string, Assunto[]][] = [
+  ['nina', 'Nina', 'anotei. e fiz um desenho da ideia', [
+    a('f_duvida', [['Nina', 'posso fazer uma pergunta?'], ['Nina', 'são onze'], ['Nina', 'a sétima é se posso fazer mais uma']], [['Manda todas de uma vez, respondo agora', 5, 'Nina: melhor empresa do mundo. próxima lista às 15h'], ['Só a sétima', 3, 'Nina: então sim. aí vai a oitava']], na('nina')),
+    a('f_primeiro', [['Nina', 'subi meu primeiro código que ninguém precisou arrumar'], ['Nina', 'estou esperando alguém desmentir']], [['Vi aqui. Ficou ótimo mesmo', 5, 'Nina: imprimi essa mensagem'], ['Emoldura, que é raro', 3, 'Nina: já está na parede. ao lado do boleto']], na('nina')) ]],
+  ['davi', 'Davi', 'fechou. levo a pipoca 🍿', [
+    a('f_pipoca', [['Davi', 'Proposta: sexta da pipoca vira política da empresa'], ['Davi', 'Já comprei a máquina. A proposta é uma formalidade']], [['Aprovado, põe no contrato', 4, 'Davi: Cláusula 1: manteiga. Cláusula 2: mais manteiga'], ['Pode, mas longe dos teclados', 5, 'Davi: Justo. Eu sei o que eu fiz com o seu.']], na('davi')),
+    a('f_servidor', [['Davi', 'O servidor voltou'], ['Davi', 'Ninguém sabia que ele tinha caído, né?'], ['Davi', 'Esquece que eu falei']], [['Obrigad‹o|a›! Anota o que foi, para não repetir', 5, 'Davi: Anotado. Título: "não tropeçar no fio"'], ['Que servidor?', 3, 'Davi: Isso. Assim que se fala.']], na('davi')) ]],
+  ['caio', 'Caio', 'Ok. Mas eu faria diferente.', [
+    a('f_reescrever', [['Caio', 'Reescrevi a parte de login'], ['Caio', 'Antes que perguntem: porque sim']], [['Tem teste? Se tem, está aprovado', 5, 'Caio: Tem 41. Eu respeito essa pergunta.'], ['O cliente vai notar?', 3, 'Caio: O cliente, não. A minha consciência, sim.']], na('caio')),
+    a('f_tabs', [['Caio', 'Quem usou espaço no lugar de tab no arquivo novo?'], ['Caio', 'Não estou com raiva. Estou com decepção']], [['Vamos pôr um formatador e encerrar o assunto', 5, 'Caio: Finalmente uma liderança.'], ['Fui eu, e faria de novo', 2, 'Caio: Admiro a coragem. Só ela.']], na('caio')) ]],
+  ['iris', 'Íris', 'lindo. só muda a cor, o tamanho e o resto', [
+    a('f_logo', [['Íris', 'o cliente pediu para a logo "brilhar mais"'], ['Íris', 'respirei. contei até dez. a cor já era branca']], [['Mostra duas opções e deixa ele escolher', 5, 'Íris: escolheu a original. todo mundo feliz'], ['Põe um brilhinho', 3, 'Íris: pus. sou outra pessoa agora']], na('iris')),
+    a('f_pixel', [['Íris', 'tem um botão dois pixels para a esquerda'], ['Íris', 'não vou dizer qual. vocês vão sentir']], [['Achei! Arrumo hoje', 5, 'Íris: você tem olho. isso não se ensina'], ['Eu gosto dele assim', 2, 'Íris: vou fingir que o celular descarregou']], na('iris')) ]],
+  ['elias', 'Elias', 'Isso aí é música para vender! 📞', [
+    a('f_venda', [['Elias', 'Falei com um cliente grande hoje'], ['Elias', 'Ele perguntou se fazemos em dois dias'], ['Elias', 'Eu ri. Ele não']], [['Combina um prazo que a gente cumpre', 5, 'Elias: Falei a verdade e ele gostou. Vou usar mais vezes.'], ['Você prometeu quantos dias?', 3, 'Elias: Nenhum. Eu tossi e mudei de assunto.']], na('elias')),
+    a('f_cartao', [['Elias', 'Mandei fazer mil cartões de visita'], ['Elias', 'Saiu "Sistemas" com três esses. Dá para usar?']], [['Usa, vira assunto na conversa', 4, 'Elias: Já fechei uma reunião por causa do S.'], ['Refaz, eu pago a metade', 3, 'Elias: Os mil viraram marca-página.']], na('elias')) ]],
+  ['sol', 'Sol', 'já respondi ao cliente com carinho 💛', [
+    a('f_senha', [['Sol', 'atendi uma pessoa que esqueceu a senha'], ['Sol', 'a senha era "senha"'], ['Sol', 'ela esqueceu mesmo assim']], [['Vamos melhorar a tela de recuperar senha', 5, 'Sol: os chamados caíram pela metade! abraço em você'], ['Qual é a nova?', 2, 'Sol: não posso dizer. mas é "senha2"']], na('sol')),
+    a('f_elogio', [['Sol', 'recebemos um elogio no suporte!'], ['Sol', '"o sistema caiu, mas a moça foi um amor"']], [['Põe na parede. E vamos ver essa queda', 5, 'Sol: na parede já está. a queda também já arrumaram'], ['Meio elogio já é elogio', 4, 'Sol: é o que eu sempre digo']], na('sol')) ]],
+];
+const JUNTOS: Assunto[] = [
+  a('f_nome', [['Nina', 'o arquivo se chama final_final_agora'], ['Caio', 'Quem fez isso não dorme em paz.'], ['Nina', 'eu durmo super bem']], [['Regra nova: data no nome do arquivo', 5, 'Caio: Que alívio.'], ['Falta o "v2"', 3, 'Nina: criei. final_final_agora_v2']], na('nina', 'caio')),
+  a('f_cafe', [['Davi', 'Quem acabou com o café e deixou um gole?'], ['Caio', 'Um gole não é acabar.']], [['Quem deixa um gole faz o próximo', 5, 'Davi: Constituição da empresa, artigo primeiro.'], ['Fui eu', 2, 'Davi: Perdoo porque você assina o meu salário.']], na('davi', 'caio')),
+  a('f_prazo', [['Elias', 'Vendi um botão que faz tudo'], ['Íris', 'Elias, o que é "tudo"?'], ['Elias', 'Era isso que eu ia perguntar']], [['Vamos listar o que ele precisa de verdade', 5, 'Íris: virou três botões. todos bonitos'], ['Faz o botão e escreve "tudo" nele', 3, 'Elias: O cliente AMOU.']], na('elias', 'iris')),
+];
+const minha = (s: State): Grupo => { const T = TIME.filter(x => s.equipe.includes(x[0])), n = T.map(x => x[1]), f = n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : n[0]; return { nome: s.empresa, gente: `Você, ${f}`.replace(/^Você, (\S+)$/, 'Você e $1'), cor: CORES[s.firma?.cor || 0].c, oi: [n[0], 'Criei o grupo da empresa! Elogio é em público, bug é com jeitinho.'], resp: T.map(x => `${x[1]}: ${x[2]}`), l: [...T.flatMap(x => x[3]), ...JUNTOS] }; };
+/** Quem da equipe dá uma notícia no grupo da empresa. */
+export const vozDoTime = (s: State) => TIME.filter(x => s.equipe.includes(x[0])).map(x => x[1])[s.dia % Math.max(1, s.equipe.length)];
 /** Curso que dá nome ao grupo: a faculdade vem antes dos outros. */
 const curso = (s: State) => { const l = s.matriculas.filter(m => m.id !== 'medio' && CURSO[m.id]); return (l.find(m => CURSOS[m.id].tipo === 'faculdade') || l[0])?.id; };
 /** De quem é o grupo hoje. Mudou de emprego ou de curso, muda o dono e a conversa recomeça. */
-const dono = (s: State): Record<string, string | undefined> => ({ g_trampo: s.emprego?.empresa, g_turma: s.matriculas.some(m => m.id === 'medio') ? 'medio' : undefined, g_uflh: s.matriculas.some(m => m.id === 'cc' || m.id === 'ads') ? 'uflh' : undefined, g_curso: curso(s) });
-export const doGrupo = (s: State, id: string): Grupo | undefined => { const d = dono(s)[id]; return d === undefined ? undefined : id === 'g_trampo' ? EMPRESAS[d] || FIRMA : id === 'g_turma' ? ESCOLA : id === 'g_uflh' ? UFLH : CURSO[d]; };
+const dono = (s: State): Record<string, string | undefined> => ({ g_firma: s.firma && s.equipe.length ? 'minha' : undefined, g_trampo: s.emprego?.empresa, g_turma: s.matriculas.some(m => m.id === 'medio') ? 'medio' : undefined, g_uflh: s.matriculas.some(m => m.id === 'cc' || m.id === 'ads') ? 'uflh' : undefined, g_curso: curso(s) });
+export const doGrupo = (s: State, id: string): Grupo | undefined => { const d = dono(s)[id]; return d === undefined ? undefined : id === 'g_firma' ? minha(s) : id === 'g_trampo' ? EMPRESAS[d] || FIRMA : id === 'g_turma' ? ESCOLA : id === 'g_uflh' ? UFLH : CURSO[d]; };
 /** Entra nos grupos novos e sai dos antigos. Barato: pode rodar toda vez que o Falaí olha a lista. */
 export function sincroniza(s: State): string[] {
   const D = dono(s), l: string[] = []; if (!s.zap) return l;
   for (const id in D) {
     const d = D[id], z = s.zap[id] as Conversa | undefined; if (d === undefined) { if (z) delete s.zap[id]; continue; } l.push(id); if (z?.g === d) continue;
-    const G = doGrupo(s, id)!; s.zap[id] = { g: d, n: 1, m: [[2, 'Você entrou no grupo.', s.dia, s.h], [1, G.oi[1], s.dia, s.h, G.oi[0]]] };
+    const G = doGrupo(s, id)!; s.zap[id] = { g: d, n: 1, m: [[2, id === 'g_firma' ? 'O grupo da empresa foi criado.' : 'Você entrou no grupo.', s.dia, s.h], [1, G.oi[1], s.dia, s.h, G.oi[0]]] };
   }
   return l;
 }

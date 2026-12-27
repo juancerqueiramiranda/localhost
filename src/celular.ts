@@ -12,6 +12,7 @@ import { cartao as cartaoConta, ondeApaga } from './conta';
 import { contatos } from './contatos';
 import { commitei } from './commitei';
 import { doghub, pendentes } from './doghub';
+import { pedidos, telaFirma } from './firma';
 import { falai, naoLidas } from './falai';
 import { telaYoututo } from './yoututo';
 import { linkedout, vagou } from './entrevista';
@@ -24,8 +25,8 @@ export const afeto = (s: State, p: Pid, v: number) => { s.afeto[p] = Math.max(0,
 export const vagas = (s: State) => R.casaDe(s.casa).pessoas - 1 - (s.fase === 'juntos' || s.fase === 'casados' ? 1 : 0) - s.filhos.length - (s.bebe ? 1 : 0);
 
 const APPS: [string, string, (s: State, c: HTMLElement, pos: Pos, re: () => void, fim: () => void) => void][] = [
-  ['zap', 'Falaí', falai], ['tuto', 'YouTuto', telaYoututo], ['social', 'Commitei', commitei], ['projetos', 'DogHub', (s, c, p, re) => doghub(s, c, p, re)], ['vagas', 'Vagou', vagou], ['rede', 'LinkedOut', linkedout], ['estudos', 'Estudos', estudos], ['loja', 'Loja', (s, c, p, re) => loja(s, c, p, re)], ['garagem', 'Garagem', garagem], ['casas', 'Imóveis', casas],
-  ['estilo', 'Estilo', (s, c, p, re) => guarda(s, c, re)], ['amor', 'Contatos', contatos], ['banco', 'Banco', banco], ['perfil', 'Perfil', perfil], ['metas', 'Metas', metas], ['ajustes', 'Ajustes', ajustes],
+  ['zap', 'Falaí', falai], ['tuto', 'YouTuto', telaYoututo], ['social', 'Commitei', commitei], ['projetos', 'DogHub', (s, c, p, re) => doghub(s, c, p, re)], ['firma', 'Empresa', (s, c, p, re) => telaFirma(s, c, p, re)], ['vagas', 'Vagou', vagou], ['rede', 'LinkedOut', linkedout], ['estudos', 'Estudos', estudos], ['loja', 'Loja', (s, c, p, re) => loja(s, c, p, re)], ['garagem', 'Garagem', garagem], ['casas', 'Imóveis', casas],
+  ['estilo', 'Estilo', (s, c, p, re) => guarda(s, c, re)], ['amor', 'Contatos', contatos], ['banco', 'Banco', banco], ['perfil', 'Perfil', (s, c, p, re) => { perfil(s, c, p, re); metas(s, c); }], ['ajustes', 'Ajustes', ajustes],
 ];
 const DOCA = ['zap', 'social', 'tuto', 'loja'];
 let ultimo = 'zap';
@@ -39,7 +40,7 @@ export function celular(s: State, pos: Pos, abrir = '') {
     const tela = (id: string) => {
       c.replaceChildren(); c.scrollTop = 0; const a = APPS.find(a => a[0] === id); aqui = a ? id : ''; cel.tela(aqui);
       if (!a) {
-        const app = ([k, nome]: (typeof APPS)[number], i: number) => { const b = botao('', () => tela(k), 'app a-' + k); b.append(iconeCel(k, cel.n), el('span', {}, nome)); const nl = k === 'zap' ? naoLidas(s) : k === 'projetos' ? pendentes(s) : 0; if (nl) b.append(el('i.selon', {}, String(nl))); if (!cel.n && i < 12) b.append(el('i.atalho', {}, '123456789*0#'[i])); return b; };
+        const app = ([k, nome]: (typeof APPS)[number], i: number) => { const b = botao('', () => tela(k), 'app a-' + k); b.append(iconeCel(k, cel.n), el('span', {}, nome)); const nl = k === 'zap' ? naoLidas(s) : k === 'projetos' ? pendentes(s) : k === 'firma' ? pedidos(s) : 0; if (nl) b.append(el('i.selon', {}, String(nl))); if (!cel.n && i < 12) b.append(el('i.atalho', {}, '123456789*0#'[i])); return b; };
         const doca = cel.n >= 2; c.append(cel.abertura(), el('div.apps', {}, ...APPS.filter(a => !doca || !DOCA.includes(a[0])).map(app))); if (doca) c.append(el('div.apps.doca', {}, ...DOCA.map(k => app(APPS.find(a => a[0] === k)!, 99)))); return;
       }
       ultimo = id; c.append(el('div.topo', {}, botao('Voltar', () => tela(''), 'volta'), el('h3', {}, a[1]))); const m = el('div.app-corpo'); c.append(m); a[2](s, m, pos, () => { const y = c.scrollTop; pos.atualiza(); tela(id); c.scrollTop = y; }, () => fim());
@@ -95,7 +96,8 @@ function perfil(s: State, c: HTMLElement, pos: Pos, re: () => void) {
 export function arvore(s: State, c: HTMLElement) {
   for (const r of Object.keys(R.RAMOS) as R.Ramo[]) { const B = R.RAMOS[r], lv = R.nivel(s, r); c.append(el('div.cartao', {}, el('div.linhaa', {}, el('h4', {}, B.nome), el('small', {}, `${s.xp[r]} de 9`)), el('ul.perks', {}, ...B.perks.map(([t, d], i) => el('li' + (lv > i ? '.tem' : ''), {}, el('b', {}, t), ' ' + d + (lv > i ? '' : ` (${R.NIVEL_XP[i]} aulas)`)))))); }
 }
-function metas(s: State, c: HTMLElement) { c.append(el('p', {}, `${s.metas.length} de ${R.METAS.length} metas de vida.`), el('ul.perks', {}, ...R.METAS.map(m => el('li' + (s.metas.includes(m.id) ? '.tem' : ''), {}, el('b', {}, m.t), ` +${m.xp} XP`)))); }
+/** Fica no fim do Perfil. */
+function metas(s: State, c: HTMLElement) { c.append(el('h4', {}, 'Metas de vida'), el('p', {}, `${s.metas.length} de ${R.METAS.length} metas de vida.`), el('ul.perks', {}, ...R.METAS.map(m => el('li' + (s.metas.includes(m.id) ? '.tem' : ''), {}, el('b', {}, m.t), ` +${m.xp} XP`)))); }
 function ajustes(s: State, c: HTMLElement, pos: Pos, re: () => void, fim: () => void) {
   c.append(cartaoConta(re), botao(estaMudo() ? 'Ligar o som' : 'Desligar o som', () => { alternar(); re(); }, 'op'), botao('Começar outra vida', async () => { fim(); if (await fala('Apagar tudo?', `A vida de ${s.nome} vai ser apagada ${ondeApaga()}. Não dá para desfazer.`, [{ t: 'Não, continuar jogando' }, { t: 'Apagar e começar de novo' }]) === 1) pos.apagar(); }, 'op'));
 }

@@ -4,7 +4,7 @@ require('./base.cjs')(cel, 2).then(async ({ b, p, T, foto, livre, ir, st, erros,
   let ruins = 0; const ok = (n, v, x = '') => { if (!v) ruins++; console.log(v ? 'ok  ' : 'RUIM', n, x === '' ? '' : JSON.stringify(x)); };
   await p.click('text=Nova vida'); await p.fill('#c-nome', 'Juan'); await p.locator('.genero', { hasText: 'Homem' }).click(); await p.click('text=Próximo'); for (let i = 0; i < 3; i++) await p.click('text=Próximo'); await p.click('text=Começar a vida'); await livre();
   await p.evaluate(() => { const s = jogo.estado; s.h = 14.5; s.dia = 24; s.grana = 60000; s.seguidores = 1843; jogo.recarregar(); });
-  const apps = ['zap', 'tuto', 'social', 'projetos', 'vagas', 'rede', 'estudos', 'loja', 'garagem', 'casas', 'estilo', 'amor', 'banco', 'perfil', 'metas', 'ajustes'];
+  const apps = ['zap', 'tuto', 'social', 'projetos', 'firma', 'vagas', 'rede', 'estudos', 'loja', 'garagem', 'casas', 'estilo', 'amor', 'banco', 'perfil', 'ajustes'];
   // Texto em cima de fundo parecido e coisa que passa da largura
   const olha = () => p.evaluate(() => {
     const L = c => { const v = c.map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }, cor = t => (t.match(/[\d.]+/g) || []).map(Number), r = [], P = document.querySelector('.painel.celular'), casa = P.classList.contains('emcasa'), corpo = P.querySelector('.corpo');

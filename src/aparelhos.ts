@@ -8,7 +8,7 @@ import { $, botao, el } from './ui';
 export interface Comandos { inicio: () => void; volta: () => void; ultimo: () => void; app: (id: string) => void }
 export const MARCAS = ['NÓKIO', 'redmeio', 'SAMSÔNICO', 'WePhone', 'WePhone Ultra'];
 const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
-const COR: Record<string, string> = { zap: '#2f9e8f', tuto: '#e5483f', social: '#c23a6d', amor: '#c23a6d', projetos: '#2f4a6b', ajustes: '#6a4a8c', loja: '#3d7fd1', casas: '#3d7fd1', rede: '#3d7fd1', garagem: '#8a94b8', banco: '#2f9e8f', perfil: '#e88a3c', metas: '#d63c34', vagas: '#2f6fb0', estudos: '#3f8f5a', estilo: '#c2455a' };
+const COR: Record<string, string> = { zap: '#2f9e8f', tuto: '#e5483f', social: '#c23a6d', amor: '#c23a6d', projetos: '#2f4a6b', firma: '#2f8f6a', ajustes: '#6a4a8c', loja: '#3d7fd1', casas: '#3d7fd1', rede: '#3d7fd1', garagem: '#8a94b8', banco: '#2f9e8f', perfil: '#e88a3c', metas: '#d63c34', vagas: '#2f6fb0', estudos: '#3f8f5a', estilo: '#c2455a' };
 const guardados = new Map<string, HTMLCanvasElement>();
 const copia = (k: string, f: () => HTMLCanvasElement) => { let o = guardados.get(k); if (!o) guardados.set(k, o = f()); const c = canvas(o.width, o.height); c.getContext('2d')!.drawImage(o, 0, 0); return c; };
 /** Troca cada pixel do desenho por um dos tons, do escuro para o claro. */
