@@ -16,7 +16,7 @@ export function el(tag: string, props: Record<string, unknown> = {}, ...f: Filho
   for (const [k, v] of Object.entries(props)) { if (k.startsWith('on')) e.addEventListener(k.slice(2), v as EventListener); else if (k === 'style') e.style.cssText = String(v); else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : String(v)); }
   e.append(...f.filter((x): x is Node | string => !!x || x === '').map(x => (typeof x === 'string' ? txt(x) : x))); return e;
 }
-export const botao = (t: Filho, f: () => void, cls = '', dis = false) => { const b = el('button' + (cls ? '.' + cls : ''), { type: 'button', disabled: dis }, t) as HTMLButtonElement; b.onclick = () => { som('toque'); f(); }; return b; };
+export const botao = (t: Filho, f: () => void, cls = '', dis = false) => { const b = el('button' + (cls ? '.' + cls : ''), { type: 'button', disabled: dis }, typeof t === 'string' ? t.replace(/R\$ /g, 'R$\u00a0') : t) as HTMLButtonElement; b.onclick = () => { som('toque'); f(); }; return b; };
 export const barra = (v: number, cls: string, rot: string) => el('div.barra.' + cls, { role: 'img', 'aria-label': `${rot}: ${Math.round(v)}%` }, el('i', { style: `width:${Math.max(0, Math.min(100, v))}%` }));
 
 export function hud(s: State) {
