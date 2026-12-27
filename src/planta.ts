@@ -2,9 +2,10 @@
 import { canvas, cla, esc, folhas, Px, ruido } from './px';
 import { ceu, comodo, ESCRITORIO, guarda, HORA, predinhos, SALA, SUPORTE, TEMASCASA, type Enfeite, type Tema } from './lugares';
 import { patioCampus } from './campus';
+import { desenhaEstac, type TemaEstac } from './estac';
 import type { State } from './state';
 
-export interface Sala { id: string; nome: string; x: number; y: number; w: number; h: number; tema: Tema | 'grama' | 'deck' | 'campus'; jan?: [number, number][]; enf?: Enfeite[] }
+export interface Sala { id: string; nome: string; x: number; y: number; w: number; h: number; tema: Tema | 'grama' | 'deck' | 'campus' | TemaEstac; jan?: [number, number][]; enf?: Enfeite[] }
 /** arcos: passagem de 2 blocos na parede do fundo. vaos: passagem na parede do lado, a partir de uma linha. */
 export interface Planta { W: number; H: number; salas: Sala[]; arcos: [number, number][]; vaos: [number, number, number][] }
 const COZINHA = (t: Tema): Tema => ({ piso: '#d9d3c6', parede: esc(cla(t.parede, .45), .06), rodape: '#fff3dc', jeito: 'azulejo', papel: 'ladrilho', cortina: t.cortina }), BANHO: Tema = { piso: '#c9dadc', parede: '#8fc4cf', rodape: '#f3f7f8', jeito: 'azulejo', papel: 'ladrilho' };
@@ -52,7 +53,7 @@ function externo(W: number, H: number, jeito: 'grama' | 'deck', h: number, neve:
 export function desenhaPlanta(P: Planta, h: number, neve: boolean) {
   return guarda(['pl', P.W, P.H, JSON.stringify(P.salas.map(s => [s.id, typeof s.tema === 'string' ? s.tema : s.tema.parede])), HORA(h), neve].join('|'), () => {
     const c = canvas(P.W * 32, P.H * 32), x = c.getContext('2d')!; x.fillStyle = TOPO; x.fillRect(0, 0, c.width, c.height);
-    for (const s of P.salas) x.drawImage(s.tema === 'campus' ? patioCampus(s.w, s.h, h, neve) : typeof s.tema === 'string' ? externo(s.w, s.h, s.tema, h, neve) : comodo(s.w, s.h, s.tema, s.jan || [], h, s.enf || [], neve), s.x * 32, s.y * 32);
+    for (const s of P.salas) x.drawImage(s.tema === 'campus' ? patioCampus(s.w, s.h, h, neve) : s.tema === 'grama' || s.tema === 'deck' ? externo(s.w, s.h, s.tema, h, neve) : typeof s.tema === 'string' ? desenhaEstac(s.w, s.h, s.tema, h, neve, P.arcos.find(a => a[1] === s.y)![0]) : comodo(s.w, s.h, s.tema, s.jan || [], h, s.enf || [], neve), s.x * 32, s.y * 32);
     const f = (cor: string, a: number, b: number, w: number, k: number) => { x.fillStyle = cor; x.fillRect(a, b, w, k); };
     // Topo da parede entre os cômodos de cima e os de baixo.
     for (const s of P.salas) if (s.y) { f(TOPO, s.x * 32, s.y * 32 - 2, s.w * 32, 9); f(BEIRA, s.x * 32, s.y * 32 + 7, s.w * 32, 1); }

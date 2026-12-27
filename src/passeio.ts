@@ -6,6 +6,7 @@ import { ceu, guarda, HORA, PAISES, type Tema } from './lugares';
 import type { Planta, Sala } from './planta';
 import type { Assento, Mundo } from './world';
 import { traje, veste } from './farda';
+import { comEstac, pisoEstac, poeEstac, type TemaEstac } from './estac';
 
 const M = '#b06a3c', M2 = '#8a4b2c', M3 = '#d08c54', AR = '#3b3643', INOX = '#b9c0cc', LED = ['#e5483f', '#f4b942', '#2fc0a8', '#3d9fe0', '#d8578a'];
 Object.assign(moveis, {
@@ -41,19 +42,20 @@ const PLANTAS: Record<string, Planta> = {
   fliperama: uma(18, 11, 'a', T('#2f2a4a', '#4a3a7c', '#d8578a', 'carpete', 'listra'), [], [['flamula', 13, 8]]),
   parque: uma(26, 16, 'a', 'grama'), feira: uma(24, 14, 'a', 'grama'), show: uma(24, 15, 'a', 'grama'),
 };
+const ESTAC: Record<string, [TemaEstac, number]> = { cinema: ['estac-rua', 14], lanchonete: ['estac-rua', 7], restaurante: ['estac-rua', 7], fliperama: ['estac-rua', 8], parque: ['estac-parque', 4], feira: ['estac-parque', 1], show: ['estac-parque', 2] };
 function praia(h: number) {
   return guarda('praia' + HORA(h), () => {
-    const w = 24 * 32, H = 14 * 32, p = new Px(w, H), noite = HORA(h) === 'noite', mar = noite ? '#24466e' : HORA(h) === 'tarde' ? '#4f8fb0' : '#3fa6cf'; ceu(p, 0, 0, w, 78, h); if (!noite) p.f('#fff3c8', f => f.e(w * .72, 40, 15, 15), { sombra: 0 });
+    const w = 24 * 32, H = 14 * 32, p = new Px(w, 18 * 32), noite = HORA(h) === 'noite', mar = noite ? '#24466e' : HORA(h) === 'tarde' ? '#4f8fb0' : '#3fa6cf'; ceu(p, 0, 0, w, 78, h); if (!noite) p.f('#fff3c8', f => f.e(w * .72, 40, 15, 15), { sombra: 0 });
     for (let y = 78; y < 190; y++) for (let x = 0; x < w; x++) p.g(ruido(x >> 3, y >> 1, 3) > .9 ? cla(mar, .4) : y < 100 ? esc(mar, .16) : ruido(x >> 4, y >> 2, 5) > .7 ? cla(mar, .12) : mar, x, y);
     for (let x = 0; x < w; x++) { const b = 180 + Math.sin(x / 38) * 5 + Math.sin(x / 13) * 2; for (let y = Math.floor(b); y < H; y++) p.g(y < b + 5 ? '#ffffff' : y < b + 20 ? '#cfae78' : ruido(x >> 1, y >> 1, 7) > .93 ? '#d9b980' : ruido(x, y, 2) < .04 ? '#f7e8c0' : '#ecd3a0', x, y); }
-    for (let i = 0; i < 14; i++) { const x = ruido(i, 1) * w, y = 230 + ruido(i, 2) * 200; p.f('#fff3dc', f => f.e(x, y, 3, 2)); } return p.tela();
+    for (let i = 0; i < 14; i++) { const x = ruido(i, 1) * w, y = 230 + ruido(i, 2) * 200; p.f('#fff3dc', f => f.e(x, y, 3, 2)); } pisoEstac(p, H, false, true); return p.tela();
   });
 }
 const PUBLICO: Look[] = [{ pele: 3, cabelo: 9, cor: 0, camisa: 1, oculos: false }, { pele: 1, cabelo: 8, cor: 3, camisa: 4, oculos: true, cilios: true }, { pele: 4, cabelo: 1, cor: 0, camisa: 6, oculos: false, cilios: true }, { pele: 0, cabelo: 6, cor: 2, camisa: 2, oculos: false }, { pele: 5, cabelo: 11, cor: 0, camisa: 3, oculos: false }];
 /** Monta o lugar do encontro e devolve onde vocês começam. */
 export function cenaPasseio(m: Mundo, s: State): [number, number] {
   const k = s.passeio!.lugar; let ini: [number, number]; void bicho; void PAISES;
-  if (k === 'praia') { m.fundoComodo(24, 14, praia(s.h)); for (let y = 3; y < 6; y++) m.fecha(0, y, 24, 1); } else m.planta(PLANTAS[k]); const A = m.sala('a')!;
+  if (k === 'praia') { m.fundoComodo(24, 18, praia(s.h)); for (let y = 3; y < 6; y++) m.fecha(0, y, 24, 1); poeEstac(m, s, 11, 5, k); } else { const [t, x] = ESTAC[k], P = PLANTAS[k]; m.planta(comEstac(P, t, x)); poeEstac(m, s, P.H, x, k); } const A = m.sala('a')!;
   const saida = (x: number, y: number, nome = 'Ir embora') => { m.alvos.push({ id: 'p_sair', nome, tx: x, ty: y, x: x * 16 + 8, y: y * 16 - 22 }); m.pt.porta = [x, y]; };
   const porta = (x: number) => { m.poe('porta', moveis.porta(s), x * 16 - 2, 48, 40); saida(x, 3, 'Saída'); m.alvos[m.alvos.length - 1].y = 12; ini = [x, 4]; };
   if (k === 'cinema') {

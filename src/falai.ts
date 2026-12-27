@@ -84,7 +84,7 @@ const roteiros = (s: State, id: string): Roteiro[] => doGrupo(s, id)?.l || ROTEI
 const sigla = (s: State, id: string) => el('span.zapg.' + id, { 'aria-hidden': 'true', style: doGrupo(s, id) ? `background:${doGrupo(s, id)!.cor}` : null }, sobre(s, id)[0][0]);
 const conv = (s: State, id: string): Conversa => (s.zap![id] ??= { m: [] });
 const poe = (s: State, id: string, m: Conversa['m'][number]) => { const c = conv(s, id); m[1] = txt(m[1]); c.m.push(m); if (c.m.length > MAX) c.m.splice(0, c.m.length - MAX); };
-const manda = (s: State, id: string, t: string, nome?: string, conta = true) => { poe(s, id, nome ? [1, t, s.dia, s.h, nome] : [1, t, s.dia, s.h]); if (conta) { const c = conv(s, id); c.n = (c.n || 0) + 1; } };
+export const manda = (s: State, id: string, t: string, nome?: string, conta = true) => { poe(s, id, nome ? [1, t, s.dia, s.h, nome] : [1, t, s.dia, s.h]); if (conta) { const c = conv(s, id); c.n = (c.n || 0) + 1; } };
 export const naoLidas = (s: State) => (sincroniza(s), Object.values(s.zap || {}).reduce((a, c) => a + (c.n || 0), 0));
 const paisId = (id: string): id is 'mae' | 'pai' => id === 'mae' || id === 'pai', grupo = (id: string) => id.startsWith('g_');
 function tipo(s: State, id: string): Tipo { if (paisId(id) || grupo(id)) return id as Tipo; const p = id as Pid, r = pessoaDe(s, p)?.rel, a = s.afeto[p] || 0; return s.par === p ? 'par' : r === 'irmao' ? 'irmao' : r === 'rival' && a < 25 ? 'rival' : a >= 25 ? 'amigo' : 'conhecido'; }

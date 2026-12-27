@@ -1,4 +1,5 @@
 // Tudo o que o jogador vê ao procurar emprego: Vagou, LinkedOut, recepção e entrevista.
+import { devolve } from './remoto';
 import { perfilDog } from './dog';
 import { retrato } from './art';
 import * as E from './empregos';
@@ -46,8 +47,8 @@ export async function entrevista(s: State, c: Pick<Convite, 'v' | 'via' | 'pula'
   const n = K.trilha === 'ti' ? await jogoChamado(s) : K.trilha === 'outro' ? await jogoTroco(s) : Math.random() < .5 ? await jogoBug(s) : await jogoImprime(s), min = K.tarefas === 1 || pontos >= 5 || c.pula ? 1 : 2;
   if (n < min) { chips(R.aplica(s, { estresse: 6, exp: 14, energia: -6 })); s.flags.naos = (s.flags.naos || 0) + 1; await aviso('E-mail automático, ' + v.empresa, `Agradecemos o seu interesse. Seguimos com outros candidatos. ${min > 1 ? 'O teste pedia 2 estrelas.' : 'O teste pedia 1 estrela.'}`); pos.atualiza(); return true; }
   if (await fala(v.empresa, `A vaga de ${K.nome} é sua, por ${R.reais(R.pagaVaga(s, v))} por mês!${s.emprego ? ` Aceitar significa deixar o emprego atual (${s.emprego.empresa}).` : ''}`, [{ t: 'Aceitar a vaga' }, { t: 'Recusar' }], cara) !== 0) { pos.atualiza(); return true; }
-  assina(s, v, c, naPorta); const fora = mudaPais(s, v), l = R.contratar(s, v); chips(R.aplica(s, { exp: 60, estresse: -10 })); som('nivel'); s.flags.mudou = 1;
-  await aviso(fora ? 'País novo' : 'Contrato assinado', [fora ? `Três conexões, duas malas e ${s.pet.nome} no colo. Você chegou.` : v.remoto ? 'O notebook da firma chega pelo correio. Você trabalha pelo computador de casa.' : 'Você começa no próximo dia útil.', c.por && c.pula ? `${c.por} já espera o café de agradecimento.` : '', ...l.map(x => x.t)].filter(Boolean).join(' '), s.look); pos.atualiza(); return true;
+  assina(s, v, c, naPorta); const fora = mudaPais(s, v), volta = devolve(s), l = R.contratar(s, v); chips(R.aplica(s, { exp: 60, estresse: -10 })); som('nivel'); s.flags.mudou = 1;
+  await aviso(fora ? 'País novo' : 'Contrato assinado', [fora ? `Três conexões, duas malas e ${s.pet.nome} no colo. Você chegou.` : v.remoto ? 'O notebook da firma chega amanhã, pelo correio. Você trabalha de casa e no seu horário, menos quando a empresa marcar alguma coisa.' : 'Você começa no próximo dia útil.', volta, c.por && c.pula ? `${c.por} já espera o café de agradecimento.` : '', ...l.map(x => x.t)].filter(Boolean).join(' '), s.look); pos.atualiza(); return true;
 }
 function assina(s: State, v: Vaga, c: Pick<Convite, 'pula'>, naPorta: boolean) { if (c.pula) s.flags.indicado = 1; if (naPorta) s.flags.naporta = 1; s.flags.naos = 0; s.convites = s.convites!.filter(x => x.v.empresa !== v.empresa); s.curriculos = s.curriculos!.filter(x => x.v.empresa !== v.empresa); }
 

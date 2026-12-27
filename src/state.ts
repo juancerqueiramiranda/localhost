@@ -35,7 +35,7 @@ export interface State {
   flags: Record<string, number>; vistos: string[]; metas: string[]; armario: string[]; ganho: number; colapso: boolean;
   hoje: { foi: boolean; tickets: number; cafes: number; refeicoes: number; gato: boolean; freela: boolean; projeto: number; posts: number; carinho: boolean; filhos: boolean; papo: string[]; aulas: string[]; vagas: string[]; jogou: number };
 }
-export interface Emprego { empresa: string; cargo: CargoId; remoto: boolean; desde: number; mult?: number; mais?: number; dolar?: boolean }
+export interface Emprego { empresa: string; cargo: CargoId; remoto: boolean; desde: number; mult?: number; mais?: number; dolar?: boolean; /** Notebook da firma, só no remoto: dia em que chega e se já foi montado. */ nd?: number; na?: 1 }
 export interface Matricula { id: CursoId; feitas: number; total: number; soma: number; provas: number }
 export interface Pet { tipo: 'gato' | 'cachorro'; nome: string; cor: number }
 export type Delta = Partial<Record<'energia' | 'estresse' | 'grana' | 'desempenho' | 'projeto' | 'bugs' | 'usuarios' | 'exp' | 'seguidores' | 'caio' | 'davi' | Attr | Ramo, number>>;
@@ -280,7 +280,7 @@ export function faltaVaga(s: State, v: Vaga): string[] {
 }
 export const pagaVaga = (s: State, v: Vaga) => Math.round(CARGOS[v.cargo].salario * v.mult * (s.diplomas.includes('cc') ? 1.1 : 1) / 10) * 10;
 export function contratar(s: State, v: Vaga): Linha[] {
-  const l: Linha[] = [], antes = trilha(s); s.emprego = { empresa: v.empresa, cargo: v.cargo, remoto: v.remoto, desde: s.dia + 1, mult: v.mult, dolar: v.dolar }; s.desempenho = 40; s.faltasCiclo = 0; s.hoje.foi = true; if (antes === 'ti' && CARGOS[v.cargo].trilha === 'dev') s.flags.migrou = 1; s.flags.empregos = (s.flags.empregos || 0) + 1;
+  const l: Linha[] = [], antes = trilha(s); s.emprego = { empresa: v.empresa, cargo: v.cargo, remoto: v.remoto, desde: s.dia + 1, mult: v.mult, dolar: v.dolar, ...(v.remoto ? { nd: s.dia + 1 } : {}) }; s.desempenho = 40; s.faltasCiclo = 0; s.hoje.foi = true; if (antes === 'ti' && CARGOS[v.cargo].trilha === 'dev') s.flags.migrou = 1; s.flags.empregos = (s.flags.empregos || 0) + 1;
   if (v.pais !== (s.pais || 'br')) l.push(...mudarPais(s, v.pais)); return l;
 }
 export function mudarPais(s: State, p: string): Linha[] {
