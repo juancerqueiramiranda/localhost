@@ -16,7 +16,7 @@ Sem as variáveis abaixo, o jogo funciona sem conta e salva só no navegador.
 | --- | --- |
 | `NUVEM_URL` | Endereço do projeto no Supabase |
 | `NUVEM_CHAVE` | Chave publicável (nunca a secreta) |
-| `NUVEM_ENTRADAS` | Jeitos de entrar: `google,email` |
+| `NUVEM_ENTRADAS` | Jeitos de entrar: `google`, `email`. Junte `codigo` (`email,codigo`) quando o e-mail trouxer só o código, sem link |
 
 ## Banco
 

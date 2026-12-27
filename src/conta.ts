@@ -43,23 +43,35 @@ export async function abrir(menu: () => void, estaNoMenu: () => boolean) {
   if (erro) await janela<void>('Conta', (c, f) => c.append(el('p', {}, erro), botao('Entendi', () => f(), 'forte')));
 }
 
+/** Quem sai para ver o e-mail no celular pode voltar com a página recarregada: guarda por meia hora para quem foi o código. */
+const soCodigo = N.entradas.includes('codigo'), PEDIDO = 'localhost.codigo';
+const espera = (email: string | null) => { try { if (email) sessionStorage.setItem(PEDIDO, JSON.stringify({ email, t: Date.now() })); else sessionStorage.removeItem(PEDIDO); } catch { /* sem armazenamento, só perde o atalho */ } };
+const esperando = (): { email: string; t: number } | null => { try { const p = JSON.parse(sessionStorage.getItem(PEDIDO) || 'null'); return p && Date.now() - p.t < 18e5 ? p : null; } catch { return null; } };
+
 async function entrar() {
   const entrou = await janela<boolean>('Entrar na conta', (c, fim) => {
     const erro = el('p.aviso', { role: 'alert' }), ocupa = async (b: HTMLButtonElement, f: () => Promise<string>) => { b.disabled = true; erro.textContent = ''; let e: string; try { e = await f(); } catch { e = 'Não deu para falar com o servidor. Confira a internet e tente de novo.'; } b.disabled = false; erro.textContent = e; return !e; };
     const campo = (id: string, rot: string, p: Record<string, string>) => { const i = el('input', { id, ...p }) as HTMLInputElement; return [i, el('div.campo', {}, el('label', { for: id }, rot), i)] as const; };
     const inicio = () => {
       const [mail, cm] = campo('c-email', 'Seu e-mail', { type: 'email', autocomplete: 'email', inputmode: 'email', placeholder: 'voce@exemplo.com' });
-      const g = botao('Entrar com Google', () => void ocupa(g, N.entrarGoogle), 'forte'), b = botao('Entrar por e-mail', () => void pedir(), 'op'), pedir = async () => { const e = mail.value.trim(); if (!/^\S+@\S+\.\S+$/.test(e)) { erro.textContent = 'Escreva seu e-mail completo.'; mail.focus(); return; } if (await ocupa(b, () => N.pedirCodigo(e))) codigo(e); };
+      const g = botao('Entrar com Google', () => void ocupa(g, N.entrarGoogle), 'forte'), b = botao('Entrar por e-mail', () => void pedir(), 'op'), pedir = async () => { const e = mail.value.trim(); if (!/^\S+@\S+\.\S+$/.test(e)) { erro.textContent = 'Escreva seu e-mail completo.'; mail.focus(); return; } if (await ocupa(b, () => N.pedirCodigo(e))) { espera(e); codigo(e); } };
       mail.onkeydown = e => { if (e.key === 'Enter' && !b.disabled) void pedir(); };
       c.replaceChildren(el('p', {}, 'Com uma conta, sua vida fica guardada e você continua de qualquer aparelho. O que você já jogou aqui vai junto.'), ...(N.entradas.includes('google') ? [g] : []), ...(N.entradas.includes('email') ? [cm, b] : []), erro, el('small', {}, 'Guardamos só seu e-mail e o save. ', el('a', { href: 'privacidade.html', target: '_blank', rel: 'noopener' }, 'Privacidade'))); 
     };
     const codigo = (email: string) => {
       const [cod, cc] = campo('c-codigo', 'Código do e-mail', { inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '10' });
-      const b = botao('Entrar com o código', () => void usar(), 'forte'), usar = async () => { const t = cod.value.replace(/\D/g, ''); if (t.length < 6) { erro.textContent = 'Digite o código inteiro, só os números.'; cod.focus(); return; } if (await ocupa(b, () => N.usarCodigo(email, t))) fim(true); };
+      const b = botao('Entrar com o código', () => void usar(), 'forte'), usar = async () => { const t = cod.value.replace(/\D/g, ''); if (t.length < 6) { erro.textContent = 'Digite o código inteiro, só os números.'; cod.focus(); return; } if (await ocupa(b, () => N.usarCodigo(email, t))) { espera(null); fim(true); } };
       cod.onkeydown = e => { if (e.key === 'Enter' && !b.disabled) void usar(); }; erro.textContent = '';
-      c.replaceChildren(el('p', {}, `Mandamos um e-mail para ${email}. Abra o link dele neste mesmo navegador ou, se vier um código, digite aqui. Se não achar, olhe o spam.`), cc, b, erro, botao('Usar outro e-mail', inicio, 'op')); cod.focus();
+      const outro = botao('Usar outro e-mail', () => { espera(null); inicio(); }, 'op');
+      if (!soCodigo) c.replaceChildren(el('p', {}, `Mandamos um e-mail para ${email}. Abra o link dele neste mesmo navegador ou, se vier um código, digite aqui. Se não achar, olhe o spam.`), cc, b, erro, outro);
+      else {
+        // O servidor só aceita um pedido por minuto para o mesmo e-mail.
+        const de = botao('', () => void (async () => { if (await ocupa(de, () => N.pedirCodigo(email))) { espera(email); conta(); } })(), 'op'), conta = () => { const f = Math.ceil(((esperando()?.t || 0) + 60000 - Date.now()) / 1000); de.disabled = f > 0; de.textContent = f > 0 ? `Mandar outro código em ${f} s` : 'Mandar outro código'; if (f > 0) setTimeout(() => { if (de.isConnected) conta(); }, 1000); };
+        c.replaceChildren(el('p', {}, `Mandamos um código para ${email}. Digite aqui os números que chegaram. Se não achar o e-mail, olhe o spam.`), cc, b, erro, de, outro); conta();
+      }
+      cod.focus();
     };
-    inicio();
+    const p = soCodigo && esperando(); if (p) codigo(p.email); else inicio();
   }, false);
   if (entrou) await conciliar(); return entrou;
 }

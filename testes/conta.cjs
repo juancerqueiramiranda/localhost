@@ -1,5 +1,5 @@
 // Conta e save na nuvem, com o Supabase local ligado e public/ servido na porta 8123.
-// node testes/conta.cjs [roteiro]   roteiros: aparelhos, link, conflito, perdas, apagar, segura
+// node testes/conta.cjs [roteiro]   roteiros: aparelhos, link, codigo, conflito, perdas, apagar, segura
 const { chromium } = require('playwright'), fs = require('fs');
 const API = 'http://127.0.0.1:54321', MAIL = 'http://127.0.0.1:54324', FOTO = process.env.FOTOS || '/tmp/', rot = process.argv[2] || 'aparelhos';
 const save = (f, m) => { const s = JSON.parse(fs.readFileSync(__dirname + '/saves/' + f + '.json', 'utf8')); return JSON.stringify(Object.assign(s, m)); };
@@ -35,6 +35,17 @@ const email = `${rot}${Date.now()}@teste.dev`; let ruins = 0; const ok = (n, v, 
       const a = await aparelho(save('rico', { nome: 'Lia' })); await a.recarrega(); await a.p.click('text=Entrar na conta'); await a.p.fill('#c-email', email); await a.p.click('text=Entrar por e-mail'); await a.p.waitForSelector('#c-codigo'); await a.p.waitForTimeout(150); await a.foto('email_enviado');
       let u; for (let i = 0; i < 40 && !u; i++) { const l = await (await fetch(`${MAIL}/api/v1/search?query=to:${email}`)).json(); if (l.messages?.[0]) u = (await (await fetch(`${MAIL}/api/v1/message/${l.messages[0].ID}`)).json()).HTML.match(/href="([^"]+)"/)?.[1].replace(/&amp;/g, '&'); else await a.p.waitForTimeout(150); }
       await a.p.goto(u); await a.menu(); await a.salvo(); ok('entrou pelo link e subiu a vida', (await a.menuTxt()).includes(email) && (await a.meta()).rev === 1, a.p.url());
+    },
+    // Só com o site compilado com NUVEM_ENTRADAS=email,codigo
+    async codigo() {
+      const a = await aparelho(save('rico', { nome: 'Caio' }), true), p = a.p, corpo = async () => { let l; for (let i = 0; i < 60 && !l; i++) { l = (await (await fetch(`${MAIL}/api/v1/search?query=to:${email}`)).json()).messages?.[0]; if (!l) await p.waitForTimeout(150); } return (await (await fetch(`${MAIL}/api/v1/message/${l.ID}`)).json()); };
+      await a.recarrega(); await p.click('text=Entrar na conta'); await p.fill('#c-email', email); await p.click('text=Entrar por e-mail'); await p.waitForSelector('#c-codigo'); const m = await corpo(), cod = m.Text.match(/\b\d{6}\b/)[0];
+      ok('e-mail traz o código e nenhum link', m.Subject.includes(cod) && !/href=/.test(m.HTML)); ok('tela não fala em link', !/link/i.test(await p.locator('.jconta').innerText())); await p.waitForTimeout(1200); await a.foto('codigo');
+      ok('espera um minuto', await p.locator('button:has-text("Mandar outro código em")').isDisabled()); await a.recarrega(); await p.click('text=Entrar na conta'); ok('voltou direto para o código', await p.locator('#c-codigo').isVisible());
+      const t1 = await p.locator('button:has-text("Mandar outro")').innerText(); await p.waitForTimeout(2200); ok('contagem anda', t1 !== await p.locator('button:has-text("Mandar outro")').innerText());
+      await p.fill('#c-codigo', cod === '111111' ? '222222' : '111111'); await p.click('text=Entrar com o código'); await p.waitForSelector('text=Código errado'); ok('código errado avisa', true);
+      await p.evaluate(() => { const c = JSON.parse(sessionStorage.getItem('localhost.codigo')); c.t -= 61000; sessionStorage.setItem('localhost.codigo', JSON.stringify(c)); }); await p.waitForTimeout(1300); await p.click('text=/^Mandar outro código$/'); await p.waitForSelector('button:has-text("Mandar outro código em")'); let n; for (let i = 0; i < 40 && (!n || n === cod); i++) { await p.waitForTimeout(150); n = (await corpo()).Text.match(/\b\d{6}\b/)[0]; } ok('chegou outro código', n !== cod);
+      await p.fill('#c-codigo', n); await p.click('text=Entrar com o código'); await p.waitForFunction(() => !document.querySelector('#c-codigo')); await a.salvo(); ok('entrou e subiu a vida', (await a.menuTxt()).includes(email) && (await a.meta()).rev === 1); ok('esqueceu o pedido', await p.evaluate(() => !sessionStorage.getItem('localhost.codigo')));
     },
     async conflito() {
       const a = await aparelho(save('novo', { nome: 'Ana' })); await a.recarrega(); await a.entra(); await a.salvo();
